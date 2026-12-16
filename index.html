@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Techmetria · Rotas de Leitura</title>
+<meta name="theme-color" content="#0e3b27">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rotas Techmetria">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{--g:#1b8a4b;--gd:#0e3b27;--bg:#f2f6f3;--card:#fff;--ink:#12261c;--mut:#5d7366;--line:#d5e2da;--am:#b9790a;--amb:#fdf1d8;--okb:#dff3e6}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1a13;--card:#142a1f;--ink:#e6f2ea;--mut:#9ab5a5;--line:#244535;--amb:#3a2d0f;--okb:#17432b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;padding-bottom:40px}
+header{background:var(--gd);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 14px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+header h1{font-size:16px;margin:0;line-height:1.1}header small{opacity:.75;font-size:11px;display:block;font-weight:400}
+.sp{flex:1}
+select,input,textarea,button{font:inherit;color:inherit}
+select,input,textarea{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;width:100%}
+header select{width:auto;max-width:150px;color:var(--ink)}
+button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 12px;cursor:pointer}
+button.b1{background:var(--g);border-color:var(--g);color:#fff;font-weight:600}
+button.dg{color:#c0392b}
+header button{background:transparent;color:#fff;border-color:#ffffff55}
+main{max-width:900px;margin:0 auto;padding:12px}
+.dot{width:9px;height:9px;border-radius:50%;background:#c0392b;display:inline-block}.dot.on{background:#4ade80}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px}
+.seg{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto}
+.seg button{flex:1;white-space:nowrap;text-align:center}
+.seg button.on{background:var(--gd);color:#fff;border-color:var(--gd)}
+.seg b{display:block;font-size:20px}
+.c{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;display:grid;grid-template-columns:44px 1fr;gap:4px 10px}
+.c.rota{border-left-color:var(--am)}.c.ok{border-left-color:var(--g)}
+.dia{grid-row:span 2;background:var(--gd);color:#fff;border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:18px;height:44px}
+.nm{font-weight:650}.mt{color:var(--mut);font-size:13px}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:99px;padding:1px 8px;margin-right:4px}
+.ob{font-size:13px;background:var(--bg);border-radius:6px;padding:5px 8px;margin-top:4px}
+.st{font-size:13px;font-weight:600}.st.rota{color:var(--am)}.st.ok{color:var(--g)}
+.ac{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.adm{background:var(--card);border:1px dashed var(--g);border-radius:10px;padding:10px;margin-bottom:12px}
+.adm .r{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.l{display:flex;gap:6px;align-items:center;margin:4px 0}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);width:min(92vw,440px)}
+dialog label{display:block;margin:8px 0 2px;font-size:13px;color:var(--mut)}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--gd);color:#fff;padding:9px 16px;border-radius:99px;opacity:0;transition:.2s;pointer-events:none;z-index:9;max-width:90vw}
+#toast.on{opacity:1}
+.emp{text-align:center;color:var(--mut);padding:30px 10px}
+</style>
+</head>
+<body>
+<header>
+<img src="icons/icon-192.png" width="40" height="40" alt="Techmetria" style="border-radius:9px">
+<div><h1>Techmetria<small>Soluções Inteligentes · Rotas de Leitura</small></h1></div>
+<span class="sp"></span>
+<span class="dot" id="dot" title="Sincronização em tempo real"></span>
+<select id="me" aria-label="Meu nome"></select>
+<button id="adb">Gestor</button>
+</header>
+<main>
+<div id="adm"></div>
+<div class="f">
+<select id="fd" aria-label="Dia"></select>
+<select id="fm" aria-label="Método"></select>
+<select id="fg" aria-label="Grupo"></select>
+<select id="fb" aria-label="Bairro"></select>
+<input id="fq" placeholder="Buscar condomínio" aria-label="Buscar">
+</div>
+<div class="seg" id="seg"></div>
+<div id="list"></div>
+</main>
+
+<dialog id="dc"><form id="fc">
+<h3 id="dct" style="margin:0 0 6px">Condomínio</h3>
+<label>Dia da leitura (1 a 31)</label><input id="c_dia" type="number" min="1" max="31" required>
+<label>Condomínio</label><input id="c_nome" required>
+<label>Método (VISUAL, TELEMETRIA, TECHTRA, TEMETRA, IOT ou combinações)</label><input id="c_met" required>
+<label>Bairro / cidade</label><input id="c_bai" required>
+<label>Observações</label><textarea id="c_obs" rows="3"></textarea>
+<div class="r" style="display:flex;gap:6px;margin-top:12px"><button class="b1">Salvar</button><button type="button" onclick="dc.close()">Cancelar</button></div>
+</form></dialog>
+
+<dialog id="di"><form id="fi">
+<h3 style="margin:0 0 6px">Importar condomínios em lote</h3>
+<p class="mt">Uma linha por condomínio, separando por ponto e vírgula ou tab:<br><b>dia;condomínio;método;bairro;observações</b></p>
+<textarea id="i_txt" rows="10" placeholder="05;Edf. Exemplo;TELEMETRIA;Boa Viagem;Falar com o síndico" required></textarea>
+<label style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="i_sub" style="width:auto"> Substituir todos os condomínios atuais</label>
+<div style="display:flex;gap:6px;margin-top:12px"><button class="b1">Importar</button><button type="button" onclick="di.close()">Cancelar</button></div>
+</form></dialog>
+<div id="toast"></div>
+
+<script>
+/* ====== CONFIGURAÇÃO: cole aqui seus dados do Supabase ====== */
+const SUPABASE_URL = 'COLE_AQUI_A_SUPABASE_URL';
+const SUPABASE_ANON_KEY = 'COLE_AQUI_A_SUPABASE_ANON_KEY';
+const ADMIN_PIN = '1234'; // troque pelo seu PIN
+/* ============================================================ */
+
+const T = 'techmetria_rotas_state', ID = 'principal';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+let S = { leituristas: Array.from({length:10}, (_, i) => ({id:'l'+(i+1), nome:'Leiturista '+(i+1)})), condos: [] };
+let me = localStorage.getItem('tm_me') || '';
+let admin = sessionStorage.getItem('tm_adm') === '1';
+let F = { dia: pad(new Date().getDate()), st: 'todos', met: 'todos', grp: 'todos', bai: 'todos', q: '' };
+let editId = null;
+
+const norm = m => (m || '').toUpperCase().replace(/TECTRA/g, 'TECHTRA');
+const isVis = c => norm(c.metodo).includes('VISUAL');
+const isApar = c => /TELEMETRIA|TECHTRA|TEMETRA|IOT/.test(norm(c.metodo));
+const METS = ['TELEMETRIA', 'TECHTRA', 'TEMETRA', 'IOT'];
+const GN = { local: 'Rota Local', sul: 'Sul / Jaboatão', out: 'Outras Cidades' };
+const SUL = ['boa viagem','pina','piedade','candeias','barra de jangada','jaboat','marcos freire','sucupira','zumbi','setúbal','setubal','imbiribeira'];
+const OUT = ['são lourenço','sao lourenço','sao lourenco','paiva','gravat','caruaru','porto de galinhas','muro alto','carneiros','vitória','vitoria'];
+const grupo = c => { const b = (c.bairro || '').toLowerCase(); return SUL.some(k => b.includes(k)) ? 'sul' : OUT.some(k => b.includes(k)) ? 'out' : 'local'; };
+const nomeL = id => (S.leituristas.find(l => l.id === id) || {}).nome || '—';
+
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2800); }
+
+/* ---------- Supabase ---------- */
+async function load() {
+  const { data, error } = await sb.from(T).select('payload').eq('id', ID).maybeSingle();
+  if (error) return toast('Erro ao carregar: ' + error.message);
+  if (data && data.payload) S = data.payload;
+  else await sb.from(T).upsert({ id: ID, payload: S });
+  render();
+}
+async function mutate(fn) {
+  try {
+    const { data } = await sb.from(T).select('payload').eq('id', ID).maybeSingle();
+    const p = (data && data.payload) || S;
+    p.leituristas = p.leituristas || []; p.condos = p.condos || [];
+    fn(p);
+    const { error } = await sb.from(T).upsert({ id: ID, payload: p, updated_at: new Date().toISOString() });
+    if (error) throw error;
+    S = p; render();
+  } catch (e) { toast(e.message || 'Erro ao salvar'); load(); }
+}
+sb.channel('rt-' + ID).on('postgres_changes', { event: '*', schema: 'public', table: T, filter: 'id=eq.' + ID },
+  pl => { if (pl.new && pl.new.payload) { S = pl.new.payload; render(); } })
+  .subscribe(s => $('#dot').classList.toggle('on', s === 'SUBSCRIBED'));
+
+/* ---------- Ações dos leituristas ---------- */
+function act(id, a) {
+  if (!me && a === 'pegar') return toast('Selecione seu nome no topo');
+  mutate(p => {
+    const c = p.condos.find(x => x.id === id); if (!c) throw new Error('Condomínio não encontrado');
+    if (a === 'pegar') {
+      if ((c.status || 'livre') !== 'livre') throw new Error('Já foi pego por ' + (p.leituristas.find(l => l.id === c.por) || {}).nome);
+      c.status = 'rota'; c.por = me;
+    } else if (a === 'concluir') { c.status = 'ok'; }
+    else if (a === 'devolver') { c.status = 'livre'; c.por = null; }
+  });
+}
+
+/* ---------- Gestor ---------- */
+function toggleAdmin() {
+  if (admin) { admin = false; sessionStorage.removeItem('tm_adm'); return render(); }
+  if (prompt('PIN do gestor:') === ADMIN_PIN) { admin = true; sessionStorage.setItem('tm_adm', '1'); render(); }
+  else toast('PIN incorreto');
+}
+$('#adb').onclick = toggleAdmin;
+function addL() { const n = (prompt('Nome do novo leiturista:') || '').trim(); if (n) mutate(p => p.leituristas.push({ id: uid(), nome: n })); }
+function renL(id) { const n = (prompt('Novo nome:', nomeL(id)) || '').trim(); if (n) mutate(p => { p.leituristas.find(l => l.id === id).nome = n; }); }
+function delL(id) {
+  if (!confirm('Remover ' + nomeL(id) + '? As rotas dele voltam para Disponíveis.')) return;
+  mutate(p => { p.leituristas = p.leituristas.filter(l => l.id !== id); p.condos.forEach(c => { if (c.por === id && c.status !== 'ok') { c.status = 'livre'; c.por = null; } }); });
+}
+function resetMes() { if (confirm('Reiniciar o mês? Todos os condomínios voltam para Disponíveis.')) mutate(p => p.condos.forEach(c => { c.status = 'livre'; c.por = null; })); }
+function delC(id) { const c = S.condos.find(x => x.id === id); if (c && confirm('Excluir ' + c.nome + '?')) mutate(p => { p.condos = p.condos.filter(x => x.id !== id); }); }
+function openC(id) {
+  editId = id || null; const c = S.condos.find(x => x.id === id) || {};
+  $('#c_dia').value = c.dia || F.dia !== 'todos' && +F.dia || ''; $('#c_nome').value = c.nome || ''; $('#c_met').value = c.metodo || 'VISUAL';
+  $('#c_bai').value = c.bairro || ''; $('#c_obs').value = c.obs || ''; dc.showModal();
+}
+$('#fc').onsubmit = e => {
+  e.preventDefault();
+  const v = { dia: Math.min(31, Math.max(1, +$('#c_dia').value)), nome: $('#c_nome').value.trim(), metodo: $('#c_met').value.trim(), bairro: $('#c_bai').value.trim(), obs: $('#c_obs').value.trim() };
+  mutate(p => { if (editId) Object.assign(p.condos.find(x => x.id === editId), v); else p.condos.push({ id: uid(), status: 'livre', por: null, ...v }); });
+  dc.close();
+};
+$('#fi').onsubmit = e => {
+  e.preventDefault();
+  const rows = $('#i_txt').value.split('\n').map(l => l.split(/;|\t/).map(s => s.trim())).filter(r => r.length >= 4 && +r[0] >= 1 && +r[0] <= 31);
+  if (!rows.length) return toast('Nenhuma linha válida encontrada');
+  const novos = rows.map(r => ({ id: uid(), status: 'livre', por: null, dia: +r[0], nome: r[1], metodo: r[2], bairro: r[3], obs: r.slice(4).join('; ') }));
+  const sub = $('#i_sub').checked;
+  if (sub && !confirm('Isso apaga os ' + S.condos.length + ' condomínios atuais. Continuar?')) return;
+  mutate(p => { p.condos = sub ? novos : p.condos.concat(novos); });
+  di.close(); $('#i_txt').value = ''; toast(novos.length + ' condomínios importados');
+};
+
+/* ---------- Render ---------- */
+function match(c, skipSt) {
+  if (F.dia !== 'todos' && pad(c.dia) !== F.dia) return false;
+  if (F.met === 'visual' && !isVis(c)) return false;
+  if (F.met === 'aparelhos' && !isApar(c)) return false;
+  if (METS.includes(F.met) && !norm(c.metodo).includes(F.met)) return false;
+  if (F.grp !== 'todos' && grupo(c) !== F.grp) return false;
+  if (F.bai !== 'todos' && c.bairro !== F.bai) return false;
+  if (F.q && !(c.nome + ' ' + c.bairro).toLowerCase().includes(F.q.toLowerCase())) return false;
+  if (!skipSt && F.st !== 'todos' && (c.status || 'livre') !== F.st) return false;
+  return true;
+}
+function opts(sel, list, val) { sel.innerHTML = list.map(([v, t]) => `<option value="${esc(v)}"${v === val ? ' selected' : ''}>${esc(t)}</option>`).join(''); }
+function card(c) {
+  const st = c.status || 'livre', mine = c.por === me; let b = '';
+  if (st === 'livre') b = `<button class="b1" onclick="act('${c.id}','pegar')">Pegar rota</button>`;
+  else if (st === 'rota' && (mine || admin)) b = `<button class="b1" onclick="act('${c.id}','concluir')">Concluir</button><button onclick="act('${c.id}','devolver')">Devolver</button>`;
+  else if (st === 'ok' && (mine || admin)) b = `<button onclick="act('${c.id}','devolver')">Reabrir</button>`;
+  if (admin) b += `<button onclick="openC('${c.id}')">Editar</button><button class="dg" onclick="delC('${c.id}')">Excluir</button>`;
+  const lbl = st === 'livre' ? 'Disponível' : (st === 'rota' ? 'Em rota · ' : 'Concluído · ') + esc(nomeL(c.por));
+  return `<div class="c ${st}"><div class="dia">${pad(c.dia)}</div>
+  <div><div class="nm">${esc(c.nome)}</div><div class="mt">${esc(c.bairro)} · ${GN[grupo(c)]}</div>
+  <div style="margin-top:3px">${esc(norm(c.metodo)).split(/\s*[\/\-]\s*/).map(m => `<span class="tag">${m}</span>`).join('')}</div>
+  ${c.obs ? `<div class="ob">${esc(c.obs)}</div>` : ''}</div>
+  <div class="ac"><span class="st ${st}">${lbl}</span><span class="sp"></span>${b}</div></div>`;
+}
+function render() {
+  opts($('#me'), [['', 'Quem é você?']].concat(S.leituristas.map(l => [l.id, l.nome])), me);
+  opts($('#fd'), [['todos', 'Todos os dias']].concat(Array.from({ length: 31 }, (_, i) => [pad(i + 1), 'Dia ' + pad(i + 1)])), F.dia);
+  opts($('#fm'), [['todos', 'Todos os métodos'], ['visual', 'Só Visual'], ['aparelhos', 'Só Aparelhos']].concat(METS.map(m => [m, m])), F.met);
+  opts($('#fg'), [['todos', 'Todas as rotas']].concat(Object.entries(GN)), F.grp);
+  const bs = [...new Set(S.condos.filter(c => F.grp === 'todos' || grupo(c) === F.grp).map(c => c.bairro))].sort((a, b) => a.localeCompare(b, 'pt'));
+  if (F.bai !== 'todos' && !bs.includes(F.bai)) F.bai = 'todos';
+  opts($('#fb'), [['todos', 'Todos os bairros']].concat(bs.map(b => [b, b])), F.bai);
+  const base = S.condos.filter(c => match(c, true)), n = s => base.filter(c => (c.status || 'livre') === s).length;
+  $('#seg').innerHTML = [['todos', 'Todos', base.length], ['livre', 'Disponíveis', n('livre')], ['rota', 'Em Rota', n('rota')], ['ok', 'Concluídos', n('ok')]]
+    .map(([k, t, v]) => `<button class="${F.st === k ? 'on' : ''}" onclick="F.st='${k}';render()"><b>${v}</b>${t}</button>`).join('');
+  const items = S.condos.filter(c => match(c)).sort((a, b) => a.dia - b.dia || a.nome.localeCompare(b.nome, 'pt'));
+  $('#list').innerHTML = items.length ? items.map(card).join('') : `<div class="emp">${S.condos.length ? 'Nenhum condomínio neste filtro.' : 'Nenhum condomínio cadastrado. Entre como gestor e use “Importar em lote”.'}</div>`;
+  $('#adb').textContent = admin ? 'Sair do modo gestor' : 'Gestor';
+  $('#adm').innerHTML = admin ? `<div class="adm"><b>Painel do gestor</b>
+    <div class="r"><button class="b1" onclick="openC()">+ Condomínio</button><button onclick="di.showModal()">Importar em lote</button><button class="dg" onclick="resetMes()">Reiniciar mês</button></div>
+    <div style="margin-top:10px"><b>Leituristas (${S.leituristas.length})</b> <button onclick="addL()">+ Adicionar</button>
+    ${S.leituristas.map(l => `<div class="l"><span class="sp">${esc(l.nome)}</span><button onclick="renL('${l.id}')">Renomear</button><button class="dg" onclick="delL('${l.id}')">Remover</button></div>`).join('')}</div></div>` : '';
+}
+$('#me').onchange = e => { me = e.target.value; localStorage.setItem('tm_me', me); };
+$('#fd').onchange = e => { F.dia = e.target.value; render(); };
+$('#fm').onchange = e => { F.met = e.target.value; render(); };
+$('#fg').onchange = e => { F.grp = e.target.value; render(); };
+$('#fb').onchange = e => { F.bai = e.target.value; render(); };
+$('#fq').oninput = e => { F.q = e.target.value; render(); };
+render(); load();
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>
