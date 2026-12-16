@@ -24,7 +24,7 @@ header h1{font-size:16px;margin:0;line-height:1.1}header small{opacity:.75;font-
 .sp{flex:1}
 select,input,textarea,button{font:inherit;color:inherit}
 select,input,textarea{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;width:100%}
-header select{width:auto;max-width:150px;color:var(--ink)}
+header select{width:auto;max-width:165px;color:var(--ink)}
 button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 12px;cursor:pointer}
 button.b1{background:var(--g);border-color:var(--g);color:#fff;font-weight:600}
 button.dg{color:#c0392b}
@@ -43,10 +43,11 @@ main{max-width:900px;margin:0 auto;padding:12px}
 .tag{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:99px;padding:1px 8px;margin-right:4px}
 .ob{font-size:13px;background:var(--bg);border-radius:6px;padding:5px 8px;margin-top:4px}
 .st{font-size:13px;font-weight:600}.st.rota{color:var(--am)}.st.ok{color:var(--g)}
-.ac{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.ac{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .adm{background:var(--card);border:1px dashed var(--g);border-radius:10px;padding:10px;margin-bottom:12px}
 .adm .r{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
-.l{display:flex;gap:6px;align-items:center;margin:4px 0}
+.l{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0;padding:6px 8px;border:1px solid var(--line);border-radius:8px}
+.pin-badge{font-size:11px;color:var(--mut);background:var(--bg);padding:2px 7px;border-radius:99px}
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);width:min(92vw,440px)}
 dialog label{display:block;margin:8px 0 2px;font-size:13px;color:var(--mut)}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--gd);color:#fff;padding:9px 16px;border-radius:99px;opacity:0;transition:.2s;pointer-events:none;z-index:9;max-width:90vw}
@@ -61,6 +62,7 @@ dialog label{display:block;margin:8px 0 2px;font-size:13px;color:var(--mut)}
 <span class="sp"></span>
 <span class="dot" id="dot" title="Sincronização em tempo real"></span>
 <select id="me" aria-label="Meu nome"></select>
+<button id="pinBtn" title="Definir ou alterar meu PIN">Meu PIN</button>
 <button id="adb">Gestor</button>
 </header>
 <main>
@@ -109,7 +111,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const pad = n => String(n).padStart(2, '0');
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
-let S = { leituristas: Array.from({length:10}, (_, i) => ({id:'l'+(i+1), nome:'Leiturista '+(i+1)})), condos: [] };
+let S = { leituristas: Array.from({length:10}, (_, i) => ({id:'l'+(i+1), nome:'Leiturista '+(i+1), pin:''})), condos: [] };
 let me = localStorage.getItem('tm_me') || '';
 let admin = sessionStorage.getItem('tm_adm') === '1';
 let F = { dia: pad(new Date().getDate()), st: 'todos', met: 'todos', grp: 'todos', bai: 'todos', q: '' };
@@ -123,7 +125,8 @@ const GN = { local: 'Rota Local', sul: 'Sul / Jaboatão', out: 'Outras Cidades' 
 const SUL = ['boa viagem','pina','piedade','candeias','barra de jangada','jaboat','marcos freire','sucupira','zumbi','setúbal','setubal','imbiribeira'];
 const OUT = ['são lourenço','sao lourenço','sao lourenco','paiva','gravat','caruaru','porto de galinhas','muro alto','carneiros','vitória','vitoria'];
 const grupo = c => { const b = (c.bairro || '').toLowerCase(); return SUL.some(k => b.includes(k)) ? 'sul' : OUT.some(k => b.includes(k)) ? 'out' : 'local'; };
-const nomeL = id => (S.leituristas.find(l => l.id === id) || {}).nome || '—';
+const getL = id => S.leituristas.find(l => l.id === id);
+const nomeL = id => (getL(id) || {}).nome || '—';
 
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2800); }
 
@@ -133,6 +136,7 @@ async function load() {
   if (error) return toast('Erro ao carregar: ' + error.message);
   if (data && data.payload) S = data.payload;
   else await sb.from(T).upsert({ id: ID, payload: S });
+  if (me && !getL(me)) { me = ''; localStorage.removeItem('tm_me'); }
   render();
 }
 async function mutate(fn) {
@@ -147,19 +151,76 @@ async function mutate(fn) {
   } catch (e) { toast(e.message || 'Erro ao salvar'); load(); }
 }
 sb.channel('rt-' + ID).on('postgres_changes', { event: '*', schema: 'public', table: T, filter: 'id=eq.' + ID },
-  pl => { if (pl.new && pl.new.payload) { S = pl.new.payload; render(); } })
+  pl => { if (pl.new && pl.new.payload) { S = pl.new.payload; if (me && !getL(me)) { me = ''; localStorage.removeItem('tm_me'); } render(); } })
   .subscribe(s => $('#dot').classList.toggle('on', s === 'SUBSCRIBED'));
 
-/* ---------- Ações dos leituristas ---------- */
+/* ---------- Perfil e PIN do Leiturista ---------- */
+function selectProfile(nextId) {
+  if (!nextId) {
+    me = '';
+    localStorage.removeItem('tm_me');
+    return render();
+  }
+  if (nextId === me) return;
+  const alvo = getL(nextId);
+  if (!alvo) return;
+
+  if (alvo.pin) {
+    const dig = prompt(`Digite o PIN de ${alvo.nome}:`);
+    if (dig === null) return render();
+    if (dig.trim() !== String(alvo.pin)) {
+      toast('PIN incorreto para ' + alvo.nome);
+      return render();
+    }
+    me = nextId;
+    localStorage.setItem('tm_me', me);
+    toast('Bem-vindo, ' + alvo.nome);
+    render();
+  } else {
+    // Primeiro acesso sem PIN definido: permite entrar e sugere criar PIN
+    me = nextId;
+    localStorage.setItem('tm_me', me);
+    const novoPin = (prompt(`${alvo.nome} ainda não tem PIN. Crie um PIN (ex.: 4 dígitos) ou deixe em branco para definir depois:`) || '').trim();
+    if (novoPin) {
+      mutate(p => { const l = p.leituristas.find(x => x.id === nextId); if (l) l.pin = novoPin; });
+      toast('Perfil selecionado e PIN salvo');
+    } else {
+      render();
+    }
+  }
+}
+
+$('#pinBtn').onclick = () => {
+  if (!me) return toast('Selecione seu perfil primeiro');
+  const atual = getL(me);
+  if (!atual) return;
+  if (atual.pin) {
+    const conf = prompt('Digite seu PIN atual para alterar:');
+    if (conf === null) return;
+    if (conf.trim() !== String(atual.pin)) return toast('PIN atual incorreto');
+  }
+  const novo = (prompt(`Novo PIN para ${atual.nome} (deixe vazio para remover):`) || '').trim();
+  mutate(p => { const l = p.leituristas.find(x => x.id === me); if (l) l.pin = novo; });
+  toast(novo ? 'PIN atualizado' : 'PIN removido');
+};
+
+/* ---------- Ações dos leituristas e gestor ---------- */
 function act(id, a) {
-  if (!me && a === 'pegar') return toast('Selecione seu nome no topo');
+  if (!me && !admin && a === 'pegar') return toast('Selecione seu perfil no topo');
   mutate(p => {
     const c = p.condos.find(x => x.id === id); if (!c) throw new Error('Condomínio não encontrado');
+    const isMine = me && c.por === me;
     if (a === 'pegar') {
-      if ((c.status || 'livre') !== 'livre') throw new Error('Já foi pego por ' + (p.leituristas.find(l => l.id === c.por) || {}).nome);
+      if (!me) throw new Error('Selecione seu perfil para pegar rota');
+      if ((c.status || 'livre') !== 'livre') throw new Error('Já foi pego por ' + ((p.leituristas.find(l => l.id === c.por) || {}).nome || 'outro leiturista'));
       c.status = 'rota'; c.por = me;
-    } else if (a === 'concluir') { c.status = 'ok'; }
-    else if (a === 'devolver') { c.status = 'livre'; c.por = null; }
+    } else if (a === 'concluir') {
+      if (!isMine && !admin) throw new Error('Apenas o leiturista da rota ou o gestor pode concluir');
+      c.status = 'ok';
+    } else if (a === 'devolver') {
+      if (!isMine && !admin) throw new Error('Apenas o leiturista da rota ou o gestor pode alterar esta rota');
+      c.status = 'livre'; c.por = null;
+    }
   });
 }
 
@@ -170,17 +231,32 @@ function toggleAdmin() {
   else toast('PIN incorreto');
 }
 $('#adb').onclick = toggleAdmin;
-function addL() { const n = (prompt('Nome do novo leiturista:') || '').trim(); if (n) mutate(p => p.leituristas.push({ id: uid(), nome: n })); }
+function addL() {
+  const n = (prompt('Nome do novo leiturista:') || '').trim();
+  if (!n) return;
+  const pin = (prompt('PIN inicial do leiturista (opcional):') || '').trim();
+  mutate(p => p.leituristas.push({ id: uid(), nome: n, pin }));
+}
 function renL(id) { const n = (prompt('Novo nome:', nomeL(id)) || '').trim(); if (n) mutate(p => { p.leituristas.find(l => l.id === id).nome = n; }); }
+function setPinL(id) {
+  const l = getL(id); if (!l) return;
+  const pin = (prompt(`Definir/alterar PIN de ${l.nome} (vazio remove):`, l.pin || '') ?? '').trim();
+  mutate(p => { const item = p.leituristas.find(x => x.id === id); if (item) item.pin = pin; });
+  toast(pin ? `PIN de ${l.nome} salvo` : `PIN de ${l.nome} removido`);
+}
 function delL(id) {
   if (!confirm('Remover ' + nomeL(id) + '? As rotas dele voltam para Disponíveis.')) return;
-  mutate(p => { p.leituristas = p.leituristas.filter(l => l.id !== id); p.condos.forEach(c => { if (c.por === id && c.status !== 'ok') { c.status = 'livre'; c.por = null; } }); });
+  mutate(p => {
+    p.leituristas = p.leituristas.filter(l => l.id !== id);
+    p.condos.forEach(c => { if (c.por === id && c.status !== 'ok') { c.status = 'livre'; c.por = null; } });
+  });
+  if (me === id) { me = ''; localStorage.removeItem('tm_me'); }
 }
 function resetMes() { if (confirm('Reiniciar o mês? Todos os condomínios voltam para Disponíveis.')) mutate(p => p.condos.forEach(c => { c.status = 'livre'; c.por = null; })); }
 function delC(id) { const c = S.condos.find(x => x.id === id); if (c && confirm('Excluir ' + c.nome + '?')) mutate(p => { p.condos = p.condos.filter(x => x.id !== id); }); }
 function openC(id) {
   editId = id || null; const c = S.condos.find(x => x.id === id) || {};
-  $('#c_dia').value = c.dia || F.dia !== 'todos' && +F.dia || ''; $('#c_nome').value = c.nome || ''; $('#c_met').value = c.metodo || 'VISUAL';
+  $('#c_dia').value = c.dia || (F.dia !== 'todos' && +F.dia) || ''; $('#c_nome').value = c.nome || ''; $('#c_met').value = c.metodo || 'VISUAL';
   $('#c_bai').value = c.bairro || ''; $('#c_obs').value = c.obs || ''; dc.showModal();
 }
 $('#fc').onsubmit = e => {
@@ -214,8 +290,9 @@ function match(c, skipSt) {
 }
 function opts(sel, list, val) { sel.innerHTML = list.map(([v, t]) => `<option value="${esc(v)}"${v === val ? ' selected' : ''}>${esc(t)}</option>`).join(''); }
 function card(c) {
-  const st = c.status || 'livre', mine = c.por === me; let b = '';
-  if (st === 'livre') b = `<button class="b1" onclick="act('${c.id}','pegar')">Pegar rota</button>`;
+  const st = c.status || 'livre', mine = !!(me && c.por === me);
+  let b = '';
+  if (st === 'livre' && me) b = `<button class="b1" onclick="act('${c.id}','pegar')">Pegar rota</button>`;
   else if (st === 'rota' && (mine || admin)) b = `<button class="b1" onclick="act('${c.id}','concluir')">Concluir</button><button onclick="act('${c.id}','devolver')">Devolver</button>`;
   else if (st === 'ok' && (mine || admin)) b = `<button onclick="act('${c.id}','devolver')">Reabrir</button>`;
   if (admin) b += `<button onclick="openC('${c.id}')">Editar</button><button class="dg" onclick="delC('${c.id}')">Excluir</button>`;
@@ -227,7 +304,8 @@ function card(c) {
   <div class="ac"><span class="st ${st}">${lbl}</span><span class="sp"></span>${b}</div></div>`;
 }
 function render() {
-  opts($('#me'), [['', 'Quem é você?']].concat(S.leituristas.map(l => [l.id, l.nome])), me);
+  opts($('#me'), [['', 'Quem é você?']].concat(S.leituristas.map(l => [l.id, (l.pin ? '🔒 ' : '') + l.nome])), me);
+  $('#pinBtn').style.display = me ? '' : 'none';
   opts($('#fd'), [['todos', 'Todos os dias']].concat(Array.from({ length: 31 }, (_, i) => [pad(i + 1), 'Dia ' + pad(i + 1)])), F.dia);
   opts($('#fm'), [['todos', 'Todos os métodos'], ['visual', 'Só Visual'], ['aparelhos', 'Só Aparelhos']].concat(METS.map(m => [m, m])), F.met);
   opts($('#fg'), [['todos', 'Todas as rotas']].concat(Object.entries(GN)), F.grp);
@@ -243,9 +321,12 @@ function render() {
   $('#adm').innerHTML = admin ? `<div class="adm"><b>Painel do gestor</b>
     <div class="r"><button class="b1" onclick="openC()">+ Condomínio</button><button onclick="di.showModal()">Importar em lote</button><button class="dg" onclick="resetMes()">Reiniciar mês</button></div>
     <div style="margin-top:10px"><b>Leituristas (${S.leituristas.length})</b> <button onclick="addL()">+ Adicionar</button>
-    ${S.leituristas.map(l => `<div class="l"><span class="sp">${esc(l.nome)}</span><button onclick="renL('${l.id}')">Renomear</button><button class="dg" onclick="delL('${l.id}')">Remover</button></div>`).join('')}</div></div>` : '';
+    ${S.leituristas.map(l => {
+      const emRota = S.condos.filter(c => c.por === l.id && c.status === 'rota').length;
+      return `<div class="l"><span class="sp"><b>${esc(l.nome)}</b> <span class="pin-badge">${l.pin ? 'PIN definido' : 'Sem PIN'}</span>${emRota ? ` <span class="pin-badge">${emRota} em rota</span>` : ''}</span><button onclick="setPinL('${l.id}')">PIN</button><button onclick="renL('${l.id}')">Renomear</button><button class="dg" onclick="delL('${l.id}')">Remover</button></div>`;
+    }).join('')}</div></div>` : '';
 }
-$('#me').onchange = e => { me = e.target.value; localStorage.setItem('tm_me', me); };
+$('#me').onchange = e => selectProfile(e.target.value);
 $('#fd').onchange = e => { F.dia = e.target.value; render(); };
 $('#fm').onchange = e => { F.met = e.target.value; render(); };
 $('#fg').onchange = e => { F.grp = e.target.value; render(); };
