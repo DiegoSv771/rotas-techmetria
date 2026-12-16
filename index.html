@@ -40,15 +40,7 @@ main{max-width:900px;margin:0 auto;padding:12px}
 .c.rota{border-left-color:var(--am)}.c.ok{border-left-color:var(--g)}
 .dia{grid-row:span 2;background:var(--gd);color:#fff;border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:18px;height:44px}
 .nm{font-weight:650}.mt{color:var(--mut);font-size:13px}
-.tag{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:99px;padding:1px 8px;margin-right:4px;margin-bottom:2px}
-.tag.agua{background:#e0f2fe;border-color:#7dd3fc;color:#0369a1;font-weight:600}
-.tag.gas{background:#ffedd5;border-color:#fdba74;color:#c2410c;font-weight:600}
-.tag.energia{background:#fef9c3;border-color:#fde047;color:#a16207;font-weight:600}
-@media(prefers-color-scheme:dark){
-  .tag.agua{background:#0c2d48;border-color:#0369a1;color:#7dd3fc}
-  .tag.gas{background:#431407;border-color:#9a3412;color:#fdba74}
-  .tag.energia{background:#422006;border-color:#854d0e;color:#fde047}
-}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:99px;padding:1px 8px;margin-right:4px}
 .ob{font-size:13px;background:var(--bg);border-radius:6px;padding:5px 8px;margin-top:4px}
 .st{font-size:13px;font-weight:600}.st.rota{color:var(--am)}.st.ok{color:var(--g)}
 .ac{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
@@ -75,7 +67,6 @@ dialog label{display:block;margin:8px 0 2px;font-size:13px;color:var(--mut)}
 <div id="adm"></div>
 <div class="f">
 <select id="fd" aria-label="Dia"></select>
-<select id="ft" aria-label="Tipo"></select>
 <select id="fm" aria-label="Método"></select>
 <select id="fg" aria-label="Grupo"></select>
 <select id="fb" aria-label="Bairro"></select>
@@ -89,12 +80,6 @@ dialog label{display:block;margin:8px 0 2px;font-size:13px;color:var(--mut)}
 <h3 id="dct" style="margin:0 0 6px">Condomínio</h3>
 <label>Dia da leitura (1 a 31)</label><input id="c_dia" type="number" min="1" max="31" required>
 <label>Condomínio</label><input id="c_nome" required>
-<label>Tipo de leitura</label>
-<select id="c_tipo" required>
-  <option value="ÁGUA">ÁGUA</option>
-  <option value="GÁS">GÁS</option>
-  <option value="ENERGIA">ENERGIA</option>
-</select>
 <label>Método (VISUAL, TELEMETRIA, TECHTRA, TEMETRA, IOT ou combinações)</label><input id="c_met" required>
 <label>Bairro / cidade</label><input id="c_bai" required>
 <label>Observações</label><textarea id="c_obs" rows="3"></textarea>
@@ -103,9 +88,8 @@ dialog label{display:block;margin:8px 0 2px;font-size:13px;color:var(--mut)}
 
 <dialog id="di"><form id="fi">
 <h3 style="margin:0 0 6px">Importar condomínios em lote</h3>
-<p class="mt">Selecione o arquivo <b>.csv</b> ou cole uma linha por condomínio:<br><b>dia;condomínio;tipo;método;bairro;observações</b></p>
-<input type="file" id="i_file" accept=".csv,.txt,text/csv,text/plain" style="margin-bottom:8px">
-<textarea id="i_txt" rows="9" placeholder="01;CASA AMARELA;ÁGUA;VISUAL;Casa Amarela;&#10;01;LÚCILO ÁVILA JR.;ENERGIA;VISUAL;Centro;FAZER SEMPRE NO PRIMEIRO DIA ÚTIL" required></textarea>
+<p class="mt">Uma linha por condomínio, separando por ponto e vírgula ou tab:<br><b>dia;condomínio;método;bairro;observações</b></p>
+<textarea id="i_txt" rows="10" placeholder="05;Edf. Exemplo;TELEMETRIA;Boa Viagem;Falar com o síndico" required></textarea>
 <label style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="i_sub" style="width:auto"> Substituir todos os condomínios atuais</label>
 <div style="display:flex;gap:6px;margin-top:12px"><button class="b1">Importar</button><button type="button" onclick="di.close()">Cancelar</button></div>
 </form></dialog>
@@ -128,21 +112,12 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 let S = { leituristas: Array.from({length:10}, (_, i) => ({id:'l'+(i+1), nome:'Leiturista '+(i+1)})), condos: [] };
 let me = localStorage.getItem('tm_me') || '';
 let admin = sessionStorage.getItem('tm_adm') === '1';
-let F = { dia: pad(new Date().getDate()), st: 'todos', tipo: 'todos', met: 'todos', grp: 'todos', bai: 'todos', q: '' };
+let F = { dia: pad(new Date().getDate()), st: 'todos', met: 'todos', grp: 'todos', bai: 'todos', q: '' };
 let editId = null;
 
 const norm = m => (m || '').toUpperCase().replace(/TECTRA/g, 'TECHTRA');
-const normTipo = t => {
-  const u = (t || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-  if (u === 'GAS') return 'GÁS';
-  if (u === 'ENERGIA') return 'ENERGIA';
-  if (u === 'AGUA') return 'ÁGUA';
-  return '';
-};
-const tipoCls = t => normTipo(t) === 'GÁS' ? 'gas' : normTipo(t) === 'ENERGIA' ? 'energia' : 'agua';
 const isVis = c => norm(c.metodo).includes('VISUAL');
 const isApar = c => /TELEMETRIA|TECHTRA|TEMETRA|IOT/.test(norm(c.metodo));
-const TIPOS = ['ÁGUA', 'GÁS', 'ENERGIA'];
 const METS = ['TELEMETRIA', 'TECHTRA', 'TEMETRA', 'IOT'];
 const GN = { local: 'Rota Local', sul: 'Sul / Jaboatão', out: 'Outras Cidades' };
 const SUL = ['boa viagem','pina','piedade','candeias','barra de jangada','jaboat','marcos freire','sucupira','zumbi','setúbal','setubal','imbiribeira'];
@@ -205,60 +180,29 @@ function resetMes() { if (confirm('Reiniciar o mês? Todos os condomínios volta
 function delC(id) { const c = S.condos.find(x => x.id === id); if (c && confirm('Excluir ' + c.nome + '?')) mutate(p => { p.condos = p.condos.filter(x => x.id !== id); }); }
 function openC(id) {
   editId = id || null; const c = S.condos.find(x => x.id === id) || {};
-  $('#c_dia').value = c.dia || (F.dia !== 'todos' ? +F.dia : '');
-  $('#c_nome').value = c.nome || '';
-  $('#c_tipo').value = normTipo(c.tipo) || 'ÁGUA';
-  $('#c_met').value = c.metodo || 'VISUAL';
-  $('#c_bai').value = c.bairro || '';
-  $('#c_obs').value = c.obs || '';
-  dc.showModal();
+  $('#c_dia').value = c.dia || F.dia !== 'todos' && +F.dia || ''; $('#c_nome').value = c.nome || ''; $('#c_met').value = c.metodo || 'VISUAL';
+  $('#c_bai').value = c.bairro || ''; $('#c_obs').value = c.obs || ''; dc.showModal();
 }
 $('#fc').onsubmit = e => {
   e.preventDefault();
-  const v = {
-    dia: Math.min(31, Math.max(1, +$('#c_dia').value)),
-    nome: $('#c_nome').value.trim(),
-    tipo: normTipo($('#c_tipo').value) || 'ÁGUA',
-    metodo: $('#c_met').value.trim(),
-    bairro: $('#c_bai').value.trim(),
-    obs: $('#c_obs').value.trim()
-  };
+  const v = { dia: Math.min(31, Math.max(1, +$('#c_dia').value)), nome: $('#c_nome').value.trim(), metodo: $('#c_met').value.trim(), bairro: $('#c_bai').value.trim(), obs: $('#c_obs').value.trim() };
   mutate(p => { if (editId) Object.assign(p.condos.find(x => x.id === editId), v); else p.condos.push({ id: uid(), status: 'livre', por: null, ...v }); });
   dc.close();
 };
-
-$('#i_file').onchange = e => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = ev => {
-    $('#i_txt').value = ev.target.result || '';
-    toast('Arquivo carregado! Confira e clique em Importar.');
-  };
-  reader.readAsText(file, 'UTF-8');
-};
-
 $('#fi').onsubmit = e => {
   e.preventDefault();
-  const rows = $('#i_txt').value.split(/\r?\n/).map(l => l.split(/;|\t/).map(s => s.trim())).filter(r => r.length >= 4 && +r[0] >= 1 && +r[0] <= 31);
+  const rows = $('#i_txt').value.split('\n').map(l => l.split(/;|\t/).map(s => s.trim())).filter(r => r.length >= 4 && +r[0] >= 1 && +r[0] <= 31);
   if (!rows.length) return toast('Nenhuma linha válida encontrada');
-  const novos = rows.map(r => {
-    const tipoDetectado = normTipo(r[2]);
-    if (tipoDetectado && r.length >= 5) {
-      return { id: uid(), status: 'livre', por: null, dia: +r[0], nome: r[1], tipo: tipoDetectado, metodo: r[3], bairro: r[4], obs: r.slice(5).join('; ') };
-    }
-    return { id: uid(), status: 'livre', por: null, dia: +r[0], nome: r[1], tipo: 'ÁGUA', metodo: r[2], bairro: r[3], obs: r.slice(4).join('; ') };
-  });
+  const novos = rows.map(r => ({ id: uid(), status: 'livre', por: null, dia: +r[0], nome: r[1], metodo: r[2], bairro: r[3], obs: r.slice(4).join('; ') }));
   const sub = $('#i_sub').checked;
   if (sub && !confirm('Isso apaga os ' + S.condos.length + ' condomínios atuais. Continuar?')) return;
   mutate(p => { p.condos = sub ? novos : p.condos.concat(novos); });
-  di.close(); $('#i_txt').value = ''; $('#i_file').value = ''; toast(novos.length + ' condomínios importados');
+  di.close(); $('#i_txt').value = ''; toast(novos.length + ' condomínios importados');
 };
 
 /* ---------- Render ---------- */
 function match(c, skipSt) {
   if (F.dia !== 'todos' && pad(c.dia) !== F.dia) return false;
-  if (F.tipo !== 'todos' && (normTipo(c.tipo) || 'ÁGUA') !== F.tipo) return false;
   if (F.met === 'visual' && !isVis(c)) return false;
   if (F.met === 'aparelhos' && !isApar(c)) return false;
   if (METS.includes(F.met) && !norm(c.metodo).includes(F.met)) return false;
@@ -276,17 +220,15 @@ function card(c) {
   else if (st === 'ok' && (mine || admin)) b = `<button onclick="act('${c.id}','devolver')">Reabrir</button>`;
   if (admin) b += `<button onclick="openC('${c.id}')">Editar</button><button class="dg" onclick="delC('${c.id}')">Excluir</button>`;
   const lbl = st === 'livre' ? 'Disponível' : (st === 'rota' ? 'Em rota · ' : 'Concluído · ') + esc(nomeL(c.por));
-  const tipo = normTipo(c.tipo) || 'ÁGUA';
   return `<div class="c ${st}"><div class="dia">${pad(c.dia)}</div>
   <div><div class="nm">${esc(c.nome)}</div><div class="mt">${esc(c.bairro)} · ${GN[grupo(c)]}</div>
-  <div style="margin-top:3px"><span class="tag ${tipoCls(tipo)}">${esc(tipo)}</span>${esc(norm(c.metodo)).split(/\s*[\/\-]\s*/).map(m => `<span class="tag">${m}</span>`).join('')}</div>
+  <div style="margin-top:3px">${esc(norm(c.metodo)).split(/\s*[\/\-]\s*/).map(m => `<span class="tag">${m}</span>`).join('')}</div>
   ${c.obs ? `<div class="ob">${esc(c.obs)}</div>` : ''}</div>
   <div class="ac"><span class="st ${st}">${lbl}</span><span class="sp"></span>${b}</div></div>`;
 }
 function render() {
   opts($('#me'), [['', 'Quem é você?']].concat(S.leituristas.map(l => [l.id, l.nome])), me);
   opts($('#fd'), [['todos', 'Todos os dias']].concat(Array.from({ length: 31 }, (_, i) => [pad(i + 1), 'Dia ' + pad(i + 1)])), F.dia);
-  opts($('#ft'), [['todos', 'Todos os tipos']].concat(TIPOS.map(t => [t, t])), F.tipo);
   opts($('#fm'), [['todos', 'Todos os métodos'], ['visual', 'Só Visual'], ['aparelhos', 'Só Aparelhos']].concat(METS.map(m => [m, m])), F.met);
   opts($('#fg'), [['todos', 'Todas as rotas']].concat(Object.entries(GN)), F.grp);
   const bs = [...new Set(S.condos.filter(c => F.grp === 'todos' || grupo(c) === F.grp).map(c => c.bairro))].sort((a, b) => a.localeCompare(b, 'pt'));
@@ -305,7 +247,6 @@ function render() {
 }
 $('#me').onchange = e => { me = e.target.value; localStorage.setItem('tm_me', me); };
 $('#fd').onchange = e => { F.dia = e.target.value; render(); };
-$('#ft').onchange = e => { F.tipo = e.target.value; render(); };
 $('#fm').onchange = e => { F.met = e.target.value; render(); };
 $('#fg').onchange = e => { F.grp = e.target.value; render(); };
 $('#fb').onchange = e => { F.bai = e.target.value; render(); };
