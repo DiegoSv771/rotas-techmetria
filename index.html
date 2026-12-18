@@ -97,7 +97,7 @@ dialog label{display:block;margin:8px 0 2px;font-size:13px;color:var(--mut)}
 <dialog id="di"><form id="fi">
 <h3 style="margin:0 0 6px">Importar condomínios em lote</h3>
 <label>Arquivo (CSV, TXT, XLSX ou XLS)</label><input type="file" id="i_file" accept=".csv,.txt,.xlsx,.xls">
-<p class="mt">O arquivo é carregado abaixo para você conferir. Colunas, separadas por ponto e vírgula ou tab:<br><b>dia;condomínio;método;bairro;tipo;observações</b><br>Tipo (Água, Gás, Energia; pode juntar com /) é opcional.</p>
+<p class="mt">O arquivo é carregado abaixo para você conferir. Colunas, separadas por ponto e vírgula ou tab:<br><b>dia;condomínio;tipo;método;bairro;observações</b><br>Tipo: Água, Gás ou Energia (pode juntar com /). A ordem antiga (método e bairro antes do tipo) também é aceita.</p>
 <textarea id="i_txt" rows="10" placeholder="05;Edf. Exemplo;TELEMETRIA;Boa Viagem;Falar com o síndico" required></textarea>
 <label style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="i_sub" style="width:auto"> Substituir todos os condomínios atuais</label>
 <div style="display:flex;gap:6px;margin-top:12px"><button class="b1">Importar</button><button type="button" onclick="di.close()">Cancelar</button></div>
@@ -146,6 +146,8 @@ const strip = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u03
 const tiposOf = c => c.tipos || [];
 const parseTipos = s => { const t = strip(s), r = []; if (/agua/.test(t)) r.push('agua'); if (/gas/.test(t)) r.push('gas'); if (/energia|luz/.test(t)) r.push('energia'); return r; };
 const isTipoStr = s => { const t = strip(s); return !!t && parseTipos(t).length > 0 && t.replace(/agua|gas|energia|luz|\be\b|[\s\/,+&-]/g, '') === ''; };
+const isMetStr = s => /VISUAL|TELEMETRIA|TECHTRA|TEMETRA|IOT/.test(norm(s));
+const needsFix = c => isTipoStr(c.metodo) && !tiposOf(c).length && isMetStr(c.bairro);
 const nomeL = id => (S.leituristas.find(l => l.id === id) || {}).nome || '—';
 
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2800); }
@@ -261,6 +263,16 @@ function delL(id) {
   if (!confirm('Remover ' + nomeL(id) + '? As rotas dele voltam para Disponíveis.')) return;
   mutate(p => { p.leituristas = p.leituristas.filter(l => l.id !== id); p.condos.forEach(c => { if (c.por === id && c.status !== 'ok') { c.status = 'livre'; c.por = null; } }); });
 }
+function fixC() {
+  const n = S.condos.filter(needsFix).length;
+  if (!n || !confirm('Corrigir ' + n + ' cadastros importados com as colunas trocadas (tipo, método e bairro)?')) return;
+  mutate(p => p.condos.forEach(c => {
+    if (!needsFix(c)) return;
+    const pt = (c.obs || '').split(';').map(x => x.trim()).filter(Boolean);
+    c.tipos = parseTipos(c.metodo); c.metodo = c.bairro; c.bairro = pt[0] || ''; c.obs = pt.slice(1).join('; ');
+  }));
+  toast('Cadastros corrigidos');
+}
 function resetMes() { if (confirm('Reiniciar o mês? Todos os condomínios voltam para Disponíveis.')) mutate(p => p.condos.forEach(c => { c.status = 'livre'; c.por = null; })); }
 function delC(id) { const c = S.condos.find(x => x.id === id); if (c && confirm('Excluir ' + c.nome + '?')) mutate(p => { p.condos = p.condos.filter(x => x.id !== id); }); }
 function openC(id) {
@@ -279,7 +291,12 @@ $('#fi').onsubmit = e => {
   e.preventDefault();
   const rows = $('#i_txt').value.split('\n').map(l => l.split(/;|\t/).map(s => s.trim())).filter(r => r.length >= 4 && +r[0] >= 1 && +r[0] <= 31);
   if (!rows.length) return toast('Nenhuma linha válida encontrada');
-  const novos = rows.map(r => { const tp = !!r[4] && isTipoStr(r[4]); return { id: uid(), status: 'livre', por: null, dia: +r[0], nome: r[1], metodo: r[2], bairro: r[3], tipos: tp ? parseTipos(r[4]) : [], obs: r.slice(tp ? 5 : 4).join('; ') }; });
+  const novos = rows.map(r => {
+    let tp = [], met, bai, ob;
+    if (isTipoStr(r[2]) && isMetStr(r[3])) { tp = parseTipos(r[2]); met = r[3]; bai = r[4] || ''; ob = r.slice(5); }
+    else { met = r[2]; bai = r[3]; const t5 = !!r[4] && isTipoStr(r[4]); if (t5) tp = parseTipos(r[4]); ob = r.slice(t5 ? 5 : 4); }
+    return { id: uid(), status: 'livre', por: null, dia: +r[0], nome: r[1], metodo: met, bairro: bai, tipos: tp, obs: ob.filter(Boolean).join('; ') };
+  });
   const sub = $('#i_sub').checked;
   if (sub && !confirm('Isso apaga os ' + S.condos.length + ' condomínios atuais. Continuar?')) return;
   mutate(p => { p.condos = sub ? novos : p.condos.concat(novos); });
@@ -350,7 +367,7 @@ function render() {
   $('#list').innerHTML = items.length ? items.map(card).join('') : `<div class="emp">${S.condos.length ? 'Nenhum condomínio neste filtro.' : 'Nenhum condomínio cadastrado. Entre como gestor e use “Importar arquivo / lote”.'}</div>`;
   $('#adb').textContent = admin ? 'Sair do modo gestor' : 'Gestor';
   $('#adm').innerHTML = admin ? `<div class="adm"><b>Painel do gestor</b>
-    <div class="r"><button class="b1" onclick="openC()">+ Condomínio</button><button onclick="di.showModal()">Importar arquivo / lote</button><button class="dg" onclick="resetMes()">Reiniciar mês</button></div>
+    <div class="r"><button class="b1" onclick="openC()">+ Condomínio</button><button onclick="di.showModal()">Importar arquivo / lote</button>${S.condos.some(needsFix) ? `<button class="b1" onclick="fixC()">Corrigir ${S.condos.filter(needsFix).length} cadastros</button>` : ''}<button class="dg" onclick="resetMes()">Reiniciar mês</button></div>
     <div style="margin-top:10px"><b>Leituristas (${S.leituristas.length})</b> <button onclick="addL()">+ Adicionar</button>
     ${S.leituristas.map(l => `<div class="l"><span class="sp">${esc(l.nome)} <small class="mt">${l.hash ? '· código criado' : '· sem código'}</small></span><button onclick="resetK('${l.id}')">Redefinir código</button><button onclick="renL('${l.id}')">Renomear</button><button class="dg" onclick="delL('${l.id}')">Remover</button></div>`).join('')}</div></div>` : '';
 }
