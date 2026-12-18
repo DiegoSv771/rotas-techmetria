@@ -155,7 +155,6 @@ dialog label{display:block;margin:8px 0 2px;font-size:13px;color:var(--mut)}
     <select id="ft" aria-label="Tipo de leitura"></select>
     <select id="fm" aria-label="Método"></select>
     <select id="fg" aria-label="Grupo"></select>
-    <select id="fb" aria-label="Bairro"></select>
   </div>
 </div>
 
@@ -473,10 +472,7 @@ function render() {
   opts($('#ft'), [['todos', 'Água, Gás e Energia']].concat(Object.entries(TPN)), F.tipo);
   document.querySelectorAll('#chips .chip').forEach(ch => ch.classList.toggle('on', ch.dataset.tipo === F.tipo));
   opts($('#fm'), [['todos', 'Todos os métodos'], ['visual', 'Só Visual'], ['aparelhos', 'Só Aparelhos']].concat(METS.map(m => [m, m])), F.met);
-  opts($('#fg'), [['todos', 'Todas as rotas']].concat(Object.entries(GN)), F.grp);
-  const bs = [...new Set(S.condos.filter(c => F.grp === 'todos' || grupo(c) === F.grp).map(c => c.bairro))].sort((a, b) => a.localeCompare(b, 'pt'));
-  if (F.bai !== 'todos' && !bs.includes(F.bai)) F.bai = 'todos';
-  opts($('#fb'), [['todos', 'Todos os bairros']].concat(bs.map(b => [b, b])), F.bai);
+  opts($('#fg'), [['todos', 'Todas as rotas']].concat(Object.entries(GN).filter(([k]) => k !== 'out')), F.grp);
 
   const activeFilters = (F.dias.length ? 1 : 0) + (F.met !== 'todos' ? 1 : 0) + (F.grp !== 'todos' ? 1 : 0) + (F.bai !== 'todos' ? 1 : 0);
   const badge = $('#fbadge');
@@ -499,7 +495,6 @@ $('#ft').onchange = e => { F.tipo = e.target.value; render(); };
 document.querySelectorAll('#chips .chip').forEach(ch => { ch.onclick = () => { F.tipo = ch.dataset.tipo; render(); }; });
 $('#fm').onchange = e => { F.met = e.target.value; render(); };
 $('#fg').onchange = e => { F.grp = e.target.value; render(); };
-$('#fb').onchange = e => { F.bai = e.target.value; render(); };
 $('#fq').oninput = e => { F.q = e.target.value; render(); };
 render(); load();
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
