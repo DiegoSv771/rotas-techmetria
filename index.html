@@ -267,7 +267,7 @@ const METS = ['TELEMETRIA', 'TECHTRA', 'TEMETRA', 'IOT'];
 const GN = { local: 'Rota Local', sul: 'Sul / Jaboatão', out: 'Outras Cidades' };
 const SUL = ['boa viagem','pina','piedade','candeias','barra de jangada','jaboat','marcos freire','sucupira','zumbi','setúbal','setubal','imbiribeira'];
 const OUT = ['são lourenço','sao lourenço','sao lourenco','paiva','gravat','caruaru','porto de galinhas','muro alto','carneiros','vitória','vitoria'];
-const grupo = c => { const b = (c.bairro || '').toLowerCase(); return SUL.some(k => b.includes(k)) ? 'sul' : OUT.some(k => b.includes(k)) ? 'out' : 'local'; };
+const grupo = c => { if (strip(c.nome).includes('torre do capibaribe')) return 'local'; const b = (c.bairro || '').toLowerCase(); return SUL.some(k => b.includes(k)) ? 'sul' : OUT.some(k => b.includes(k)) ? 'out' : 'local'; };
 const TPN = { agua: 'Água', gas: 'Gás', energia: 'Energia' };
 const strip = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const tiposOf = c => c.tipos || [];
