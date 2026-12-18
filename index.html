@@ -14,6 +14,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 :root{--g:#1b8a4b;--gd:#0e3b27;--bg:#f2f6f3;--card:#fff;--ink:#12261c;--mut:#5d7366;--line:#d5e2da;--am:#b9790a;--amb:#fdf1d8;--okb:#dff3e6}
 @media(prefers-color-scheme:dark){:root{--bg:#0c1a13;--card:#142a1f;--ink:#e6f2ea;--mut:#9ab5a5;--line:#244535;--amb:#3a2d0f;--okb:#17432b}}
@@ -24,7 +25,7 @@ header h1{font-size:16px;margin:0;line-height:1.1}header small{opacity:.75;font-
 .sp{flex:1}
 select,input,textarea,button{font:inherit;color:inherit}
 select,input,textarea{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;width:100%}
-header select{width:auto;max-width:165px;color:var(--ink)}
+header select{width:auto;max-width:150px;color:var(--ink)}
 button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 12px;cursor:pointer}
 button.b1{background:var(--g);border-color:var(--g);color:#fff;font-weight:600}
 button.dg{color:#c0392b}
@@ -43,16 +44,20 @@ main{max-width:900px;margin:0 auto;padding:12px}
 .tag{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:99px;padding:1px 8px;margin-right:4px}
 .ob{font-size:13px;background:var(--bg);border-radius:6px;padding:5px 8px;margin-top:4px}
 .st{font-size:13px;font-weight:600}.st.rota{color:var(--am)}.st.ok{color:var(--g)}
-.ac{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.ac{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
 .adm{background:var(--card);border:1px dashed var(--g);border-radius:10px;padding:10px;margin-bottom:12px}
 .adm .r{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
-.l{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0;padding:6px 8px;border:1px solid var(--line);border-radius:8px}
-.pin-badge{font-size:11px;color:var(--mut);background:var(--bg);padding:2px 7px;border-radius:99px}
+.l{display:flex;gap:6px;align-items:center;margin:4px 0}
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);width:min(92vw,440px)}
 dialog label{display:block;margin:8px 0 2px;font-size:13px;color:var(--mut)}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--gd);color:#fff;padding:9px 16px;border-radius:99px;opacity:0;transition:.2s;pointer-events:none;z-index:9;max-width:90vw}
 #toast.on{opacity:1}
 .emp{text-align:center;color:var(--mut);padding:30px 10px}
+.tp{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;margin-right:5px;vertical-align:1px}
+.tp.agua{background:#1e78d6;color:#fff}.tp.gas{background:#2e9e4f;color:#fff}.tp.energia{background:#f5c518;color:#3a2d00}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:10px 0}
+.days button{padding:9px 0;text-align:center}.days button.on{background:var(--gd);color:#fff;border-color:var(--gd)}
+#fdb{text-align:left;width:100%}.ck{display:flex;gap:12px;flex-wrap:wrap}.ck label{display:flex;gap:4px;align-items:center;margin:0;color:var(--ink)}.ck input{width:auto}
 </style>
 </head>
 <body>
@@ -62,13 +67,13 @@ dialog label{display:block;margin:8px 0 2px;font-size:13px;color:var(--mut)}
 <span class="sp"></span>
 <span class="dot" id="dot" title="Sincronização em tempo real"></span>
 <select id="me" aria-label="Meu nome"></select>
-<button id="pinBtn" title="Definir ou alterar meu PIN">Meu PIN</button>
 <button id="adb">Gestor</button>
 </header>
 <main>
 <div id="adm"></div>
 <div class="f">
-<select id="fd" aria-label="Dia"></select>
+<button type="button" id="fdb" aria-label="Dias"></button>
+<select id="ft" aria-label="Tipo de leitura"></select>
 <select id="fm" aria-label="Método"></select>
 <select id="fg" aria-label="Grupo"></select>
 <select id="fb" aria-label="Bairro"></select>
@@ -84,16 +89,27 @@ dialog label{display:block;margin:8px 0 2px;font-size:13px;color:var(--mut)}
 <label>Condomínio</label><input id="c_nome" required>
 <label>Método (VISUAL, TELEMETRIA, TECHTRA, TEMETRA, IOT ou combinações)</label><input id="c_met" required>
 <label>Bairro / cidade</label><input id="c_bai" required>
+<label>Tipo de leitura</label><div class="ck"><label><input type="checkbox" class="c_tp" value="agua"> Água</label><label><input type="checkbox" class="c_tp" value="gas"> Gás</label><label><input type="checkbox" class="c_tp" value="energia"> Energia</label></div>
 <label>Observações</label><textarea id="c_obs" rows="3"></textarea>
 <div class="r" style="display:flex;gap:6px;margin-top:12px"><button class="b1">Salvar</button><button type="button" onclick="dc.close()">Cancelar</button></div>
 </form></dialog>
 
 <dialog id="di"><form id="fi">
 <h3 style="margin:0 0 6px">Importar condomínios em lote</h3>
-<p class="mt">Uma linha por condomínio, separando por ponto e vírgula ou tab:<br><b>dia;condomínio;método;bairro;observações</b></p>
+<label>Arquivo (CSV, TXT, XLSX ou XLS)</label><input type="file" id="i_file" accept=".csv,.txt,.xlsx,.xls">
+<p class="mt">O arquivo é carregado abaixo para você conferir. Colunas, separadas por ponto e vírgula ou tab:<br><b>dia;condomínio;método;bairro;tipo;observações</b><br>Tipo (Água, Gás, Energia; pode juntar com /) é opcional.</p>
 <textarea id="i_txt" rows="10" placeholder="05;Edf. Exemplo;TELEMETRIA;Boa Viagem;Falar com o síndico" required></textarea>
 <label style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="i_sub" style="width:auto"> Substituir todos os condomínios atuais</label>
 <div style="display:flex;gap:6px;margin-top:12px"><button class="b1">Importar</button><button type="button" onclick="di.close()">Cancelar</button></div>
+</form></dialog>
+<dialog id="dd"><h3 style="margin:0">Escolha os dias</h3><p class="mt">Toque para marcar um ou mais dias (ex.: 11 e 12).</p><div class="days" id="dgr"></div>
+<div style="display:flex;gap:6px"><button class="b1" type="button" onclick="dd.close()">Pronto</button><button type="button" onclick="F.dias=[];drawDays();render()">Todos os dias</button></div></dialog>
+<dialog id="dk"><form id="fk">
+<h3 id="dkt" style="margin:0 0 6px"></h3><p class="mt" id="dkp"></p>
+<label>Código</label><input id="k1" type="password" autocomplete="off" required>
+<div id="k2w"><label>Repita o código</label><input id="k2" type="password" autocomplete="off"></div>
+<p id="kerr" style="color:#c0392b;font-size:13px;margin:6px 0 0"></p>
+<div style="display:flex;gap:6px;margin-top:12px"><button class="b1">Confirmar</button><button type="button" onclick="dk.close()">Cancelar</button></div>
 </form></dialog>
 <div id="toast"></div>
 
@@ -111,10 +127,10 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const pad = n => String(n).padStart(2, '0');
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
-let S = { leituristas: Array.from({length:10}, (_, i) => ({id:'l'+(i+1), nome:'Leiturista '+(i+1), pin:''})), condos: [] };
-let me = localStorage.getItem('tm_me') || '';
+let S = { leituristas: Array.from({length:10}, (_, i) => ({id:'l'+(i+1), nome:'Leiturista '+(i+1)})), condos: [] };
+let me = localStorage.getItem('tm_me') || '', key = localStorage.getItem('tm_key') || '', loaded = false, fails = 0, lock = 0;
 let admin = sessionStorage.getItem('tm_adm') === '1';
-let F = { dia: pad(new Date().getDate()), st: 'todos', met: 'todos', grp: 'todos', bai: 'todos', q: '' };
+let F = { dias: [pad(new Date().getDate())], tipo: 'todos', st: 'todos', met: 'todos', grp: 'todos', bai: 'todos', q: '' };
 let editId = null;
 
 const norm = m => (m || '').toUpperCase().replace(/TECTRA/g, 'TECHTRA');
@@ -125,8 +141,12 @@ const GN = { local: 'Rota Local', sul: 'Sul / Jaboatão', out: 'Outras Cidades' 
 const SUL = ['boa viagem','pina','piedade','candeias','barra de jangada','jaboat','marcos freire','sucupira','zumbi','setúbal','setubal','imbiribeira'];
 const OUT = ['são lourenço','sao lourenço','sao lourenco','paiva','gravat','caruaru','porto de galinhas','muro alto','carneiros','vitória','vitoria'];
 const grupo = c => { const b = (c.bairro || '').toLowerCase(); return SUL.some(k => b.includes(k)) ? 'sul' : OUT.some(k => b.includes(k)) ? 'out' : 'local'; };
-const getL = id => S.leituristas.find(l => l.id === id);
-const nomeL = id => (getL(id) || {}).nome || '—';
+const TPN = { agua: 'Água', gas: 'Gás', energia: 'Energia' };
+const strip = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const tiposOf = c => c.tipos || [];
+const parseTipos = s => { const t = strip(s), r = []; if (/agua/.test(t)) r.push('agua'); if (/gas/.test(t)) r.push('gas'); if (/energia|luz/.test(t)) r.push('energia'); return r; };
+const isTipoStr = s => { const t = strip(s); return !!t && parseTipos(t).length > 0 && t.replace(/agua|gas|energia|luz|\be\b|[\s\/,+&-]/g, '') === ''; };
+const nomeL = id => (S.leituristas.find(l => l.id === id) || {}).nome || '—';
 
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2800); }
 
@@ -136,8 +156,7 @@ async function load() {
   if (error) return toast('Erro ao carregar: ' + error.message);
   if (data && data.payload) S = data.payload;
   else await sb.from(T).upsert({ id: ID, payload: S });
-  if (me && !getL(me)) { me = ''; localStorage.removeItem('tm_me'); }
-  render();
+  loaded = true; render();
 }
 async function mutate(fn) {
   try {
@@ -147,82 +166,87 @@ async function mutate(fn) {
     fn(p);
     const { error } = await sb.from(T).upsert({ id: ID, payload: p, updated_at: new Date().toISOString() });
     if (error) throw error;
-    S = p; render();
-  } catch (e) { toast(e.message || 'Erro ao salvar'); load(); }
+    S = p; render(); return true;
+  } catch (e) { toast(e.message || 'Erro ao salvar'); load(); return false; }
 }
 sb.channel('rt-' + ID).on('postgres_changes', { event: '*', schema: 'public', table: T, filter: 'id=eq.' + ID },
-  pl => { if (pl.new && pl.new.payload) { S = pl.new.payload; if (me && !getL(me)) { me = ''; localStorage.removeItem('tm_me'); } render(); } })
+  pl => { if (pl.new && pl.new.payload) { S = pl.new.payload; loaded = true; render(); } })
   .subscribe(s => $('#dot').classList.toggle('on', s === 'SUBSCRIBED'));
 
-/* ---------- Perfil e PIN do Leiturista ---------- */
-function selectProfile(nextId) {
-  if (!nextId) {
-    me = '';
-    localStorage.removeItem('tm_me');
-    return render();
-  }
-  if (nextId === me) return;
-  const alvo = getL(nextId);
-  if (!alvo) return;
-
-  if (alvo.pin) {
-    const dig = prompt(`Digite o PIN de ${alvo.nome}:`);
-    if (dig === null) return render();
-    if (dig.trim() !== String(alvo.pin)) {
-      toast('PIN incorreto para ' + alvo.nome);
-      return render();
-    }
-    me = nextId;
-    localStorage.setItem('tm_me', me);
-    toast('Bem-vindo, ' + alvo.nome);
-    render();
-  } else {
-    // Primeiro acesso sem PIN definido: permite entrar e sugere criar PIN
-    me = nextId;
-    localStorage.setItem('tm_me', me);
-    const novoPin = (prompt(`${alvo.nome} ainda não tem PIN. Crie um PIN (ex.: 4 dígitos) ou deixe em branco para definir depois:`) || '').trim();
-    if (novoPin) {
-      mutate(p => { const l = p.leituristas.find(x => x.id === nextId); if (l) l.pin = novoPin; });
-      toast('Perfil selecionado e PIN salvo');
-    } else {
-      render();
-    }
-  }
-}
-
-$('#pinBtn').onclick = () => {
-  if (!me) return toast('Selecione seu perfil primeiro');
-  const atual = getL(me);
-  if (!atual) return;
-  if (atual.pin) {
-    const conf = prompt('Digite seu PIN atual para alterar:');
-    if (conf === null) return;
-    if (conf.trim() !== String(atual.pin)) return toast('PIN atual incorreto');
-  }
-  const novo = (prompt(`Novo PIN para ${atual.nome} (deixe vazio para remover):`) || '').trim();
-  mutate(p => { const l = p.leituristas.find(x => x.id === me); if (l) l.pin = novo; });
-  toast(novo ? 'PIN atualizado' : 'PIN removido');
-};
-
-/* ---------- Ações dos leituristas e gestor ---------- */
+/* ---------- Ações dos leituristas ---------- */
 function act(id, a) {
-  if (!me && !admin && a === 'pegar') return toast('Selecione seu perfil no topo');
+  if (!me && a === 'pegar') return toast('Selecione seu nome no topo');
   mutate(p => {
     const c = p.condos.find(x => x.id === id); if (!c) throw new Error('Condomínio não encontrado');
-    const isMine = me && c.por === me;
+    const w = p.leituristas.find(l => l.id === me), okMe = !!(w && w.hash && w.hash === key);
     if (a === 'pegar') {
-      if (!me) throw new Error('Selecione seu perfil para pegar rota');
-      if ((c.status || 'livre') !== 'livre') throw new Error('Já foi pego por ' + ((p.leituristas.find(l => l.id === c.por) || {}).nome || 'outro leiturista'));
+      if (!okMe) throw new Error('Entre com o seu código');
+      if ((c.status || 'livre') !== 'livre') throw new Error('Já foi pego por ' + (p.leituristas.find(l => l.id === c.por) || {}).nome);
       c.status = 'rota'; c.por = me;
-    } else if (a === 'concluir') {
-      if (!isMine && !admin) throw new Error('Apenas o leiturista da rota ou o gestor pode concluir');
-      c.status = 'ok';
-    } else if (a === 'devolver') {
-      if (!isMine && !admin) throw new Error('Apenas o leiturista da rota ou o gestor pode alterar esta rota');
-      c.status = 'livre'; c.por = null;
+    } else {
+      if (!admin && !(okMe && c.por === me)) throw new Error('Só quem pegou a rota pode alterá-la');
+      if (a === 'concluir') c.status = 'ok'; else if (a === 'devolver') { c.status = 'livre'; c.por = null; }
     }
   });
 }
+
+/* ---------- Login por código ---------- */
+async function hsh(code, id) {
+  const s = 'techmetria:' + id + ':' + code;
+  if (window.crypto && crypto.subtle) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+  let h = 5381; for (const ch of s) h = (h * 33 ^ ch.charCodeAt(0)) >>> 0; return 'x' + h;
+}
+function setSession(id, h) { me = id; key = h; if (id) { localStorage.setItem('tm_me', id); localStorage.setItem('tm_key', h); } else { localStorage.removeItem('tm_me'); localStorage.removeItem('tm_key'); } render(); }
+function checkSession() {
+  if (!me || !loaded) return;
+  const l = S.leituristas.find(x => x.id === me);
+  if (!l || !l.hash || l.hash !== key) { me = ''; key = ''; localStorage.removeItem('tm_me'); localStorage.removeItem('tm_key'); }
+}
+function codeDlg(l, create) {
+  return new Promise(res => {
+    dk._create = create; dk._v = null;
+    $('#dkt').textContent = create ? 'Criar seu código' : 'Digite seu código';
+    $('#dkp').textContent = create ? l.nome + ', crie um código de acesso (mínimo 4 caracteres). Só você deve saber: ele protege o seu perfil.' : 'Perfil de ' + l.nome;
+    $('#k1').value = ''; $('#k2').value = ''; $('#kerr').textContent = ''; $('#k2w').style.display = create ? '' : 'none';
+    dk.onclose = () => res(dk._v);
+    dk.showModal();
+  });
+}
+$('#fk').onsubmit = e => {
+  e.preventDefault(); const a = $('#k1').value;
+  if (a.length < 4) return void ($('#kerr').textContent = 'Use pelo menos 4 caracteres');
+  if (dk._create && a !== $('#k2').value) return void ($('#kerr').textContent = 'Os códigos não conferem');
+  dk._v = a; dk.close();
+};
+async function newCode(l) {
+  const v = await codeDlg(l, true); if (!v) return false;
+  const h = await hsh(v, l.id);
+  const ok = await mutate(p => {
+    const x = p.leituristas.find(y => y.id === l.id); if (!x) throw new Error('Leiturista não encontrado');
+    if (x.hash) throw new Error('Este perfil já tem código. Peça ao gestor para redefinir.');
+    x.hash = h;
+  });
+  if (ok) { setSession(l.id, h); toast('Código criado'); }
+  return ok;
+}
+async function askCode(l) {
+  if (Date.now() < lock) { toast('Muitas tentativas. Aguarde ' + Math.ceil((lock - Date.now()) / 1000) + 's'); return false; }
+  const v = await codeDlg(l, false); if (!v) return false;
+  if (await hsh(v, l.id) === l.hash) { fails = 0; setSession(l.id, l.hash); return true; }
+  if (++fails >= 5) { lock = Date.now() + 60000; fails = 0; }
+  toast('Código incorreto'); return false;
+}
+$('#me').onchange = async e => {
+  const id = e.target.value;
+  if (!id) return setSession('', '');
+  if (id === me) return;
+  const l = S.leituristas.find(x => x.id === id);
+  const ok = l && (l.hash ? await askCode(l) : await newCode(l));
+  if (!ok) render();
+};
+function resetK(id) { if (confirm('Redefinir o código de ' + nomeL(id) + '? Ele precisará criar um novo.')) mutate(p => { const l = p.leituristas.find(x => x.id === id); if (l) delete l.hash; }); }
+function drawDays() { $('#dgr').innerHTML = Array.from({ length: 31 }, (_, i) => { const d = pad(i + 1); return `<button type="button" class="${F.dias.includes(d) ? 'on' : ''}" onclick="togDia('${d}')">${i + 1}</button>`; }).join(''); }
+function togDia(d) { F.dias = F.dias.includes(d) ? F.dias.filter(x => x !== d) : F.dias.concat(d).sort(); drawDays(); render(); }
 
 /* ---------- Gestor ---------- */
 function toggleAdmin() {
@@ -231,37 +255,23 @@ function toggleAdmin() {
   else toast('PIN incorreto');
 }
 $('#adb').onclick = toggleAdmin;
-function addL() {
-  const n = (prompt('Nome do novo leiturista:') || '').trim();
-  if (!n) return;
-  const pin = (prompt('PIN inicial do leiturista (opcional):') || '').trim();
-  mutate(p => p.leituristas.push({ id: uid(), nome: n, pin }));
-}
+function addL() { const n = (prompt('Nome do novo leiturista:') || '').trim(); if (n) mutate(p => p.leituristas.push({ id: uid(), nome: n })); }
 function renL(id) { const n = (prompt('Novo nome:', nomeL(id)) || '').trim(); if (n) mutate(p => { p.leituristas.find(l => l.id === id).nome = n; }); }
-function setPinL(id) {
-  const l = getL(id); if (!l) return;
-  const pin = (prompt(`Definir/alterar PIN de ${l.nome} (vazio remove):`, l.pin || '') ?? '').trim();
-  mutate(p => { const item = p.leituristas.find(x => x.id === id); if (item) item.pin = pin; });
-  toast(pin ? `PIN de ${l.nome} salvo` : `PIN de ${l.nome} removido`);
-}
 function delL(id) {
   if (!confirm('Remover ' + nomeL(id) + '? As rotas dele voltam para Disponíveis.')) return;
-  mutate(p => {
-    p.leituristas = p.leituristas.filter(l => l.id !== id);
-    p.condos.forEach(c => { if (c.por === id && c.status !== 'ok') { c.status = 'livre'; c.por = null; } });
-  });
-  if (me === id) { me = ''; localStorage.removeItem('tm_me'); }
+  mutate(p => { p.leituristas = p.leituristas.filter(l => l.id !== id); p.condos.forEach(c => { if (c.por === id && c.status !== 'ok') { c.status = 'livre'; c.por = null; } }); });
 }
 function resetMes() { if (confirm('Reiniciar o mês? Todos os condomínios voltam para Disponíveis.')) mutate(p => p.condos.forEach(c => { c.status = 'livre'; c.por = null; })); }
 function delC(id) { const c = S.condos.find(x => x.id === id); if (c && confirm('Excluir ' + c.nome + '?')) mutate(p => { p.condos = p.condos.filter(x => x.id !== id); }); }
 function openC(id) {
   editId = id || null; const c = S.condos.find(x => x.id === id) || {};
-  $('#c_dia').value = c.dia || (F.dia !== 'todos' && +F.dia) || ''; $('#c_nome').value = c.nome || ''; $('#c_met').value = c.metodo || 'VISUAL';
+  $('#c_dia').value = c.dia || (F.dias.length === 1 && +F.dias[0]) || '';
+  document.querySelectorAll('.c_tp').forEach(x => x.checked = tiposOf(c).includes(x.value)); $('#c_nome').value = c.nome || ''; $('#c_met').value = c.metodo || 'VISUAL';
   $('#c_bai').value = c.bairro || ''; $('#c_obs').value = c.obs || ''; dc.showModal();
 }
 $('#fc').onsubmit = e => {
   e.preventDefault();
-  const v = { dia: Math.min(31, Math.max(1, +$('#c_dia').value)), nome: $('#c_nome').value.trim(), metodo: $('#c_met').value.trim(), bairro: $('#c_bai').value.trim(), obs: $('#c_obs').value.trim() };
+  const v = { dia: Math.min(31, Math.max(1, +$('#c_dia').value)), nome: $('#c_nome').value.trim(), metodo: $('#c_met').value.trim(), bairro: $('#c_bai').value.trim(), tipos: [...document.querySelectorAll('.c_tp:checked')].map(x => x.value), obs: $('#c_obs').value.trim() };
   mutate(p => { if (editId) Object.assign(p.condos.find(x => x.id === editId), v); else p.condos.push({ id: uid(), status: 'livre', por: null, ...v }); });
   dc.close();
 };
@@ -269,16 +279,37 @@ $('#fi').onsubmit = e => {
   e.preventDefault();
   const rows = $('#i_txt').value.split('\n').map(l => l.split(/;|\t/).map(s => s.trim())).filter(r => r.length >= 4 && +r[0] >= 1 && +r[0] <= 31);
   if (!rows.length) return toast('Nenhuma linha válida encontrada');
-  const novos = rows.map(r => ({ id: uid(), status: 'livre', por: null, dia: +r[0], nome: r[1], metodo: r[2], bairro: r[3], obs: r.slice(4).join('; ') }));
+  const novos = rows.map(r => { const tp = !!r[4] && isTipoStr(r[4]); return { id: uid(), status: 'livre', por: null, dia: +r[0], nome: r[1], metodo: r[2], bairro: r[3], tipos: tp ? parseTipos(r[4]) : [], obs: r.slice(tp ? 5 : 4).join('; ') }; });
   const sub = $('#i_sub').checked;
   if (sub && !confirm('Isso apaga os ' + S.condos.length + ' condomínios atuais. Continuar?')) return;
   mutate(p => { p.condos = sub ? novos : p.condos.concat(novos); });
   di.close(); $('#i_txt').value = ''; toast(novos.length + ' condomínios importados');
 };
 
+$('#i_file').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    let rows;
+    if (/\.xlsx?$/i.test(f.name)) {
+      if (typeof XLSX === 'undefined') throw new Error('x');
+      const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+      rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: '' });
+    } else {
+      const buf = await f.arrayBuffer(); let t;
+      try { t = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (_) { t = new TextDecoder('windows-1252').decode(buf); }
+      const d = /;|\t/.test(t) ? /;|\t/ : /,/;
+      rows = t.split(/\r?\n/).map(l => l.split(d));
+    }
+    $('#i_txt').value = rows.map(r => r.map(c => String(c).replace(/;/g, ',').trim()).join(';')).filter(l => l.replace(/;/g, '')).join('\n');
+    toast('Arquivo carregado: confira e clique em Importar');
+  } catch (err) { toast('Não consegui ler o arquivo'); }
+  e.target.value = '';
+};
+
 /* ---------- Render ---------- */
 function match(c, skipSt) {
-  if (F.dia !== 'todos' && pad(c.dia) !== F.dia) return false;
+  if (F.dias.length && !F.dias.includes(pad(c.dia))) return false;
+  if (F.tipo !== 'todos' && !tiposOf(c).includes(F.tipo)) return false;
   if (F.met === 'visual' && !isVis(c)) return false;
   if (F.met === 'aparelhos' && !isApar(c)) return false;
   if (METS.includes(F.met) && !norm(c.metodo).includes(F.met)) return false;
@@ -290,23 +321,23 @@ function match(c, skipSt) {
 }
 function opts(sel, list, val) { sel.innerHTML = list.map(([v, t]) => `<option value="${esc(v)}"${v === val ? ' selected' : ''}>${esc(t)}</option>`).join(''); }
 function card(c) {
-  const st = c.status || 'livre', mine = !!(me && c.por === me);
-  let b = '';
-  if (st === 'livre' && me) b = `<button class="b1" onclick="act('${c.id}','pegar')">Pegar rota</button>`;
+  const st = c.status || 'livre', mine = c.por === me; let b = '';
+  if (st === 'livre') b = `<button class="b1" onclick="act('${c.id}','pegar')">Pegar rota</button>`;
   else if (st === 'rota' && (mine || admin)) b = `<button class="b1" onclick="act('${c.id}','concluir')">Concluir</button><button onclick="act('${c.id}','devolver')">Devolver</button>`;
   else if (st === 'ok' && (mine || admin)) b = `<button onclick="act('${c.id}','devolver')">Reabrir</button>`;
   if (admin) b += `<button onclick="openC('${c.id}')">Editar</button><button class="dg" onclick="delC('${c.id}')">Excluir</button>`;
   const lbl = st === 'livre' ? 'Disponível' : (st === 'rota' ? 'Em rota · ' : 'Concluído · ') + esc(nomeL(c.por));
   return `<div class="c ${st}"><div class="dia">${pad(c.dia)}</div>
-  <div><div class="nm">${esc(c.nome)}</div><div class="mt">${esc(c.bairro)} · ${GN[grupo(c)]}</div>
+  <div><div class="nm">${tiposOf(c).map(t => `<span class="tp ${t}">${TPN[t]}</span>`).join('')}${esc(c.nome)}</div><div class="mt">${esc(c.bairro)} · ${GN[grupo(c)]}</div>
   <div style="margin-top:3px">${esc(norm(c.metodo)).split(/\s*[\/\-]\s*/).map(m => `<span class="tag">${m}</span>`).join('')}</div>
   ${c.obs ? `<div class="ob">${esc(c.obs)}</div>` : ''}</div>
   <div class="ac"><span class="st ${st}">${lbl}</span><span class="sp"></span>${b}</div></div>`;
 }
 function render() {
-  opts($('#me'), [['', 'Quem é você?']].concat(S.leituristas.map(l => [l.id, (l.pin ? '🔒 ' : '') + l.nome])), me);
-  $('#pinBtn').style.display = me ? '' : 'none';
-  opts($('#fd'), [['todos', 'Todos os dias']].concat(Array.from({ length: 31 }, (_, i) => [pad(i + 1), 'Dia ' + pad(i + 1)])), F.dia);
+  checkSession();
+  opts($('#me'), [['', 'Quem é você?']].concat(S.leituristas.map(l => [l.id, l.nome])), me);
+  $('#fdb').textContent = F.dias.length ? (F.dias.length === 1 ? 'Dia ' : 'Dias ') + F.dias.join(', ') : 'Todos os dias';
+  opts($('#ft'), [['todos', 'Água, Gás e Energia']].concat(Object.entries(TPN)), F.tipo);
   opts($('#fm'), [['todos', 'Todos os métodos'], ['visual', 'Só Visual'], ['aparelhos', 'Só Aparelhos']].concat(METS.map(m => [m, m])), F.met);
   opts($('#fg'), [['todos', 'Todas as rotas']].concat(Object.entries(GN)), F.grp);
   const bs = [...new Set(S.condos.filter(c => F.grp === 'todos' || grupo(c) === F.grp).map(c => c.bairro))].sort((a, b) => a.localeCompare(b, 'pt'));
@@ -316,18 +347,15 @@ function render() {
   $('#seg').innerHTML = [['todos', 'Todos', base.length], ['livre', 'Disponíveis', n('livre')], ['rota', 'Em Rota', n('rota')], ['ok', 'Concluídos', n('ok')]]
     .map(([k, t, v]) => `<button class="${F.st === k ? 'on' : ''}" onclick="F.st='${k}';render()"><b>${v}</b>${t}</button>`).join('');
   const items = S.condos.filter(c => match(c)).sort((a, b) => a.dia - b.dia || a.nome.localeCompare(b.nome, 'pt'));
-  $('#list').innerHTML = items.length ? items.map(card).join('') : `<div class="emp">${S.condos.length ? 'Nenhum condomínio neste filtro.' : 'Nenhum condomínio cadastrado. Entre como gestor e use “Importar em lote”.'}</div>`;
+  $('#list').innerHTML = items.length ? items.map(card).join('') : `<div class="emp">${S.condos.length ? 'Nenhum condomínio neste filtro.' : 'Nenhum condomínio cadastrado. Entre como gestor e use “Importar arquivo / lote”.'}</div>`;
   $('#adb').textContent = admin ? 'Sair do modo gestor' : 'Gestor';
   $('#adm').innerHTML = admin ? `<div class="adm"><b>Painel do gestor</b>
-    <div class="r"><button class="b1" onclick="openC()">+ Condomínio</button><button onclick="di.showModal()">Importar em lote</button><button class="dg" onclick="resetMes()">Reiniciar mês</button></div>
+    <div class="r"><button class="b1" onclick="openC()">+ Condomínio</button><button onclick="di.showModal()">Importar arquivo / lote</button><button class="dg" onclick="resetMes()">Reiniciar mês</button></div>
     <div style="margin-top:10px"><b>Leituristas (${S.leituristas.length})</b> <button onclick="addL()">+ Adicionar</button>
-    ${S.leituristas.map(l => {
-      const emRota = S.condos.filter(c => c.por === l.id && c.status === 'rota').length;
-      return `<div class="l"><span class="sp"><b>${esc(l.nome)}</b> <span class="pin-badge">${l.pin ? 'PIN definido' : 'Sem PIN'}</span>${emRota ? ` <span class="pin-badge">${emRota} em rota</span>` : ''}</span><button onclick="setPinL('${l.id}')">PIN</button><button onclick="renL('${l.id}')">Renomear</button><button class="dg" onclick="delL('${l.id}')">Remover</button></div>`;
-    }).join('')}</div></div>` : '';
+    ${S.leituristas.map(l => `<div class="l"><span class="sp">${esc(l.nome)} <small class="mt">${l.hash ? '· código criado' : '· sem código'}</small></span><button onclick="resetK('${l.id}')">Redefinir código</button><button onclick="renL('${l.id}')">Renomear</button><button class="dg" onclick="delL('${l.id}')">Remover</button></div>`).join('')}</div></div>` : '';
 }
-$('#me').onchange = e => selectProfile(e.target.value);
-$('#fd').onchange = e => { F.dia = e.target.value; render(); };
+$('#fdb').onclick = () => { drawDays(); dd.showModal(); };
+$('#ft').onchange = e => { F.tipo = e.target.value; render(); };
 $('#fm').onchange = e => { F.met = e.target.value; render(); };
 $('#fg').onchange = e => { F.grp = e.target.value; render(); };
 $('#fb').onchange = e => { F.bai = e.target.value; render(); };
