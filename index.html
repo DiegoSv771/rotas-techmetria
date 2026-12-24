@@ -120,6 +120,10 @@ main{max-width:900px;margin:0 auto;padding:14px 12px}
 .st.rota{color:var(--am)}.st.ok{color:var(--gt)}
 .ac{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;padding-top:10px;border-top:1px solid var(--line2)}
 
+.ord{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--mut)}
+.ord select{width:auto;padding:7px 28px 7px 10px}
+.zap{width:100%;margin-bottom:12px;background:#15803d;border-color:#15803d;color:#fff}
+
 /* Gestor */
 .adm{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--g);border-radius:14px;padding:14px;margin-bottom:14px;box-shadow:var(--shadow)}
 .adm>b{font-size:16px}
@@ -152,7 +156,7 @@ dialog label{display:block;margin:12px 0 4px;font-size:13px;font-weight:600;colo
 <span class="dot" id="dot" title="Sincronização em tempo real"></span>
 <select id="me" aria-label="Meu nome"></select>
 <div style="flex-basis:100%;display:flex;justify-content:space-between;align-items:center">
-<button type="button" id="themeBtn" aria-label="Alternar tema" title="Alternar modo claro/escuro">Claro</button>
+<button type="button" id="themeBtn" aria-label="Alternar tema" title="Alternar modo claro/escuro" style="font-size:18px;line-height:1;min-width:44px;min-height:38px">🌙</button>
 <button type="button" id="adb">Gestor</button>
 </div>
 </header>
@@ -183,6 +187,7 @@ dialog label{display:block;margin:12px 0 4px;font-size:13px;font-weight:600;colo
 </div>
 
 <div class="seg" id="seg"></div>
+<div id="zap"></div>
 <div id="list"></div>
 </main>
 
@@ -246,7 +251,8 @@ function applyTheme(mode) {
     localStorage.removeItem('tm_theme');
   }
   const isLight = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() === '#f1f5f9';
-  $('#themeBtn').textContent = isLight ? 'Escuro' : 'Claro';
+  $('#themeBtn').textContent = isLight ? '🌙' : '☀️';
+  $('#themeBtn').setAttribute('aria-label', isLight ? 'Mudar para modo escuro' : 'Mudar para modo claro');
 }
 $('#themeBtn').onclick = () => {
   const cur = localStorage.getItem('tm_theme');
@@ -313,8 +319,12 @@ sb.channel('rt-' + ID).on('postgres_changes', { event: '*', schema: 'public', ta
   pl => { if (pl.new && pl.new.payload) { S = pl.new.payload; loaded = true; render(); } })
   .subscribe(s => $('#dot').classList.toggle('on', s === 'SUBSCRIBED'));
 
+/* ---------- Ordem das visitas (por leiturista e por dia) ---------- */
+const porOrdem = (a, b) => (a.ordem || 999) - (b.ordem || 999) || a.nome.localeCompare(b.nome, 'pt');
+const rotaDe = (lista, por, dia) => lista.filter(c => c.por === por && +c.dia === +dia && (c.status || 'livre') !== 'livre').sort(porOrdem);
+
 /* ---------- Ações dos leituristas ---------- */
-function act(id, a) {
+function act(id, a, n) {
   if (!me && a === 'pegar') return toast('Selecione seu nome no topo');
   mutate(p => {
     const c = p.condos.find(x => x.id === id); if (!c) throw new Error('Condomínio não encontrado');
@@ -322,10 +332,16 @@ function act(id, a) {
     if (a === 'pegar') {
       if (!okMe) throw new Error('Entre com o seu código');
       if ((c.status || 'livre') !== 'livre') throw new Error('Já foi pego por ' + (p.leituristas.find(l => l.id === c.por) || {}).nome);
+      c.ordem = Math.max(0, ...rotaDe(p.condos, me, c.dia).map((x, i) => x.ordem || i + 1)) + 1;
       c.status = 'rota'; c.por = me;
     } else {
       if (!admin && !(okMe && c.por === me)) throw new Error('Só quem pegou a rota pode alterá-la');
-      if (a === 'concluir') c.status = 'ok'; else if (a === 'devolver') { c.status = 'livre'; c.por = null; }
+      if (a === 'concluir') c.status = 'ok'; else if (a === 'devolver') { c.status = 'livre'; c.por = null; delete c.ordem; }
+      else if (a === 'ordem') {
+        const r = rotaDe(p.condos, c.por, c.dia).filter(x => x.id !== c.id);
+        r.splice(n - 1, 0, c);
+        r.forEach((x, i) => { x.ordem = i + 1; });
+      }
     }
   });
 }
@@ -411,7 +427,7 @@ function fixC() {
   }));
   toast('Cadastros corrigidos');
 }
-function resetMes() { if (confirm('Reiniciar o mês? Todos os condomínios voltam para Disponíveis.')) mutate(p => p.condos.forEach(c => { c.status = 'livre'; c.por = null; })); }
+function resetMes() { if (confirm('Reiniciar o mês? Todos os condomínios voltam para Disponíveis.')) mutate(p => p.condos.forEach(c => { c.status = 'livre'; c.por = null; delete c.ordem; })); }
 function delC(id) { const c = S.condos.find(x => x.id === id); if (c && confirm('Excluir ' + c.nome + '?')) mutate(p => { p.condos = p.condos.filter(x => x.id !== id); }); }
 function openC(id) {
   editId = id || null; const c = S.condos.find(x => x.id === id) || {};
@@ -461,6 +477,27 @@ $('#i_file').onchange = async e => {
   e.target.value = '';
 };
 
+/* ---------- Resumo para o WhatsApp ---------- */
+const doResumo = () => S.condos.filter(c => (c.status || 'livre') !== 'livre' && (!F.dias.length || F.dias.includes(pad(c.dia))) && (admin || c.por === me));
+function enviarZap() {
+  const feitas = doResumo(); if (!feitas.length) return toast('Nenhuma rota para enviar');
+  const dias = [...new Set(feitas.map(c => +c.dia))].sort((a, b) => a - b);
+  let t = '*Rotas de Leitura · Techmetria*';
+  for (const d of dias) {
+    t += '\n\n📅 *Dia ' + pad(d) + '*';
+    const quem = [...new Set(feitas.filter(c => +c.dia === d).map(c => c.por))].sort((a, b) => nomeL(a).localeCompare(nomeL(b), 'pt'));
+    for (const id of quem) {
+      const r = rotaDe(feitas, id, d);
+      t += '\n\n👤 *' + nomeL(id) + '* (' + r.filter(c => c.status === 'ok').length + ' de ' + r.length + ' concluídos)';
+      r.forEach((c, i) => { t += '\n' + (i + 1) + '. ' + (c.status === 'ok' ? '✅' : '⏳') + ' ' + c.nome + (c.bairro ? ' - ' + c.bairro : ''); });
+    }
+    if (admin) { const n = S.condos.filter(c => +c.dia === d && (c.status || 'livre') === 'livre').length; if (n) t += '\n\n⚠️ Ainda sem leiturista: ' + n; }
+  }
+  t += '\n\n✅ concluído  ⏳ em rota';
+  const url = 'https://wa.me/?text=' + encodeURIComponent(t);
+  if (!window.open(url, '_blank')) location.href = url;
+}
+
 /* ---------- Render ---------- */
 function match(c, skipSt) {
   if (F.dias.length && !F.dias.includes(pad(c.dia))) return false;
@@ -480,8 +517,10 @@ function card(c) {
   if (st === 'livre') b = `<button class="b1 btn-grow" onclick="act('${c.id}','pegar')">Pegar rota</button>`;
   else if (st === 'rota' && (mine || admin)) b = `<button class="b1 btn-grow" onclick="act('${c.id}','concluir')">Concluir</button><button class="btn-sub" onclick="act('${c.id}','devolver')">Devolver</button>`;
   else if (st === 'ok' && (mine || admin)) b = `<button class="btn-sub" onclick="act('${c.id}','devolver')">Reabrir</button>`;
+  const rota = st === 'livre' ? [] : rotaDe(S.condos, c.por, c.dia), pos = rota.findIndex(x => x.id === c.id) + 1;
+  if (pos && rota.length > 1 && (mine || admin)) b = `<label class="ord">Visitar <select onchange="act('${c.id}','ordem',+this.value)">${rota.map((_, i) => `<option value="${i + 1}"${i + 1 === pos ? ' selected' : ''}>${i + 1}º</option>`).join('')}</select></label>` + b;
   if (admin) b += `<button onclick="openC('${c.id}')">Editar</button><button class="dg" onclick="delC('${c.id}')">Excluir</button>`;
-  const lbl = st === 'livre' ? 'Disponível' : (st === 'rota' ? 'Em rota · ' : 'Concluído · ') + esc(nomeL(c.por));
+  const lbl = st === 'livre' ? 'Disponível' : (st === 'rota' ? 'Em rota · ' : 'Concluído · ') + esc(nomeL(c.por)) + (pos ? ' · ' + pos + 'º' : '');
   const tags = esc(norm(c.metodo)).split(/\s*[\/\-]\s*/).filter(Boolean).map(m => `<span class="tag ${metClass(m)}">${m}</span>`).join('');
   return `<div class="c ${st}"><div class="dia">${pad(c.dia)}</div>
   <div><div class="nm">${tiposOf(c).map(t => `<span class="tp ${t}">${TPN[t]}</span>`).join('')}${esc(c.nome)}</div><div class="mt">${esc(c.bairro)} · ${GN[grupo(c)]}</div>
@@ -506,7 +545,8 @@ function render() {
   const base = S.condos.filter(c => match(c, true)), n = s => base.filter(c => (c.status || 'livre') === s).length;
   $('#seg').innerHTML = [['todos', 'Todos', base.length], ['livre', 'Disponíveis', n('livre')], ['rota', 'Em Rota', n('rota')], ['ok', 'Concluídos', n('ok')]]
     .map(([k, t, v]) => `<button class="${F.st === k ? 'on' : ''}" onclick="F.st='${k}';render()"><b>${v}</b><span>${t}</span></button>`).join('');
-  const items = S.condos.filter(c => match(c)).sort((a, b) => a.dia - b.dia || a.nome.localeCompare(b.nome, 'pt'));
+  const items = S.condos.filter(c => match(c)).sort((a, b) => a.dia - b.dia || (me ? (b.por === me) - (a.por === me) : 0) || (me && a.por === me ? porOrdem(a, b) : a.nome.localeCompare(b.nome, 'pt')));
+  $('#zap').innerHTML = doResumo().length ? `<button type="button" class="zap" onclick="enviarZap()">📲 ${admin ? 'Enviar rotas da equipe' : 'Enviar minha rota'} no WhatsApp</button>` : '';
   $('#list').innerHTML = items.length ? items.map(card).join('') : `<div class="emp">${S.condos.length ? 'Nenhum condomínio neste filtro.' : 'Nenhum condomínio cadastrado. Entre como gestor e use “Importar arquivo / lote”.'}</div>`;
   $('#adb').textContent = admin ? 'Sair do modo gestor' : 'Gestor';
   $('#adm').innerHTML = admin ? `<div class="adm"><b>Painel do gestor</b>
