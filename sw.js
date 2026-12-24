@@ -1,4 +1,4 @@
-const V = 'techmetria-v1';
+const V = 'techmetria-v2';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
 const CDN = 'https://cdn.jsdelivr.net/';
 
@@ -17,7 +17,8 @@ self.addEventListener('fetch', e => {
   if (!mesmoSite && !r.url.startsWith(CDN)) return;
   // Rede primeiro (pega atualizações do app), cache como reserva offline
   e.respondWith(
-    fetch(r).then(res => {
+    // no-cache: confirma no servidor se há versão nova dos arquivos do app
+    fetch(r, mesmoSite ? { cache: 'no-cache' } : undefined).then(res => {
       if (res.ok) { const cp = res.clone(); caches.open(V).then(c => c.put(r, cp)); }
       return res;
     }).catch(() => caches.match(r).then(m => m || (r.mode === 'navigate' ? caches.match('index.html') : undefined)))
