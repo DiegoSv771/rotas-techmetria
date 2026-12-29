@@ -443,9 +443,9 @@ sb.channel('rt-' + ID).on('postgres_changes', { event: '*', schema: 'public', ta
   pl => { if (pl.new && pl.new.payload) { S = pl.new.payload; loaded = true; render(); } })
   .subscribe(s => $('#dot').classList.toggle('on', s === 'SUBSCRIBED'));
 
-/* ---------- Ordem das visitas (por leiturista e por dia) ---------- */
-const porOrdem = (a, b) => (a.ordem || 999) - (b.ordem || 999) || a.nome.localeCompare(b.nome, 'pt');
-const rotaDe = (lista, por, dia) => lista.filter(c => c.por === por && +c.dia === +dia && (c.status || 'livre') !== 'livre').sort(porOrdem);
+/* ---------- Ordem das visitas (por leiturista, livre entre dias) ---------- */
+const porOrdem = (a, b) => (+a.ordem || 9999) - (+b.ordem || 9999) || (+a.dia - +b.dia) || a.nome.localeCompare(b.nome, 'pt');
+const rotaDe = (lista, por, dia) => lista.filter(c => c.por === por && (dia == null || +c.dia === +dia) && (c.status || 'livre') !== 'livre').sort(porOrdem);
 
 /* ---------- Ações dos leituristas ---------- */
 function act(id, a, n) {
@@ -456,15 +456,35 @@ function act(id, a, n) {
     if (a === 'pegar') {
       if (!okMe) throw new Error('Entre com o seu código');
       if ((c.status || 'livre') !== 'livre') throw new Error('Já foi pego por ' + (p.leituristas.find(l => l.id === c.por) || {}).nome);
-      c.ordem = Math.max(0, ...rotaDe(p.condos, me, c.dia).map((x, i) => x.ordem || i + 1)) + 1;
+      delete c.ordem;
       c.status = 'rota'; c.por = me;
     } else {
       if (!admin && !(okMe && c.por === me)) throw new Error('Só quem pegou a rota pode alterá-la');
-      if (a === 'concluir') c.status = 'ok'; else if (a === 'devolver') { c.status = 'livre'; c.por = null; delete c.ordem; }
+      if (a === 'concluir') c.status = 'ok';
+      else if (a === 'devolver') { c.status = 'livre'; c.por = null; delete c.ordem; }
       else if (a === 'ordem') {
-        const r = rotaDe(p.condos, c.por, c.dia).filter(x => x.id !== c.id);
-        r.splice(n - 1, 0, c);
-        r.forEach((x, i) => { x.ordem = i + 1; });
+        const num = +n > 0 ? Math.floor(+n) : 0;
+        if (!num) {
+          delete c.ordem;
+        } else {
+          const old = +c.ordem > 0 ? +c.ordem : 0;
+          if (old !== num) {
+            c.ordem = num;
+            const others = rotaDe(p.condos, c.por).filter(x => x.id !== c.id && +x.ordem > 0);
+            if (others.some(x => +x.ordem === num)) {
+              if (old > 0 && old < num) {
+                others.forEach(x => { if (+x.ordem > old && +x.ordem <= num) x.ordem = +x.ordem - 1; });
+              } else {
+                let target = num;
+                const sorted = others.filter(x => +x.ordem >= num).sort((a, b) => +a.ordem - +b.ordem);
+                for (const x of sorted) {
+                  if (+x.ordem === target) { x.ordem = target + 1; target++; }
+                  else if (+x.ordem > target) break;
+                }
+              }
+            }
+          }
+        }
       }
     }
   });
@@ -671,11 +691,16 @@ function card(c) {
   if (st === 'livre') b = `<button class="b1 btn-grow" onclick="act('${c.id}','pegar')">Pegar rota</button>`;
   else if (st === 'rota' && (mine || admin)) b = `<button class="b1 btn-grow" onclick="act('${c.id}','concluir')">Concluir</button><button class="btn-sub" onclick="act('${c.id}','devolver')">Devolver</button>`;
   else if (st === 'ok' && (mine || admin)) b = `<button class="btn-sub" onclick="act('${c.id}','devolver')">Reabrir</button>`;
-  const rota = st === 'livre' ? [] : rotaDe(S.condos, c.por, c.dia), pos = rota.findIndex(x => x.id === c.id) + 1;
-  if (pos && rota.length > 1 && (mine || admin)) b = `<label class="ord">Visitar <select onchange="act('${c.id}','ordem',+this.value)">${rota.map((_, i) => `<option value="${i + 1}"${i + 1 === pos ? ' selected' : ''}>${i + 1}º</option>`).join('')}</select></label>` + b;
+  const rota = st === 'livre' ? [] : rotaDe(S.condos, c.por);
+  const ord = st !== 'livre' && +c.ordem > 0 ? +c.ordem : 0;
+  const maxOrd = Math.max(rota.length, ord);
+  if (st !== 'livre' && maxOrd >= 1 && (mine || admin)) {
+    const optHtml = `<option value=""${!ord ? ' selected' : ''}>—</option>` + Array.from({ length: maxOrd }, (_, i) => `<option value="${i + 1}"${i + 1 === ord ? ' selected' : ''}>${i + 1}º</option>`).join('');
+    b = `<label class="ord">Visitar <select aria-label="Ordem de visita" onchange="act('${c.id}','ordem',this.value)">${optHtml}</select></label>` + b;
+  }
   const menuOpen = admin && openCardMenu === c.id;
   const more = admin ? `<div class="more-wrap${menuOpen ? ' open' : ''}"><button type="button" class="more-btn" aria-label="Mais opções" aria-haspopup="menu" aria-expanded="${menuOpen ? 'true' : 'false'}" onclick="toggleCardMenu(event,'${c.id}')"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>${menuOpen ? `<div class="pop-menu card-pop" role="menu"><button type="button" class="pop-item" role="menuitem" onclick="closeMenus();openC('${c.id}')"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Editar</button><button type="button" class="pop-item dg" role="menuitem" onclick="closeMenus();delC('${c.id}')"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Excluir</button></div>` : ''}</div>` : '';
-  const lbl = st === 'livre' ? 'Disponível' : (st === 'rota' ? 'Em rota · ' : 'Concluído · ') + esc(nomeL(c.por)) + (pos ? ' · ' + pos + 'º' : '');
+  const lbl = st === 'livre' ? 'Disponível' : (st === 'rota' ? 'Em rota · ' : 'Concluído · ') + esc(nomeL(c.por)) + (ord ? ' · ' + ord + 'º' : '');
   const metList = norm(c.metodo).split(/\s*[\/\-]\s*/).filter(Boolean);
   const typeMeta = tiposOf(c).map(t => `<span class="c-type ${t}">${TPN[t]}</span>`);
   const metMeta = metList.map(m => `<span class="c-met">${esc(m)}</span>`);
@@ -712,7 +737,7 @@ function render() {
   $('#seg').innerHTML = [['todos', 'Todos', base.length], ['livre', 'Disponíveis', n('livre')], ['rota', 'Em Rota', n('rota')], ['ok', 'Concluídos', n('ok')]]
     .map(([k, t, v]) => `<button type="button" class="${F.st === k ? 'on' : ''}" onclick="F.st='${k}';render()"><b>${v}</b><span>${t}</span></button>`).join('') +
     `<button type="button" class="seg-mine${F.st === 'minha' ? ' on' : ''}" onclick="toggleMinhaRota()"><span class="seg-mine-l"><strong>${minhaLabel}</strong><small>${minhaSub}</small>${minhaBar}</span><span class="seg-mine-r"><b>${minhas.length}</b><span class="chev" aria-hidden="true">${F.st === 'minha' ? '×' : '›'}</span></span></button>`;
-  const items = S.condos.filter(c => match(c)).sort((a, b) => a.dia - b.dia || (me ? (b.por === me) - (a.por === me) : 0) || (me && a.por === me ? porOrdem(a, b) : a.nome.localeCompare(b.nome, 'pt')));
+  const items = S.condos.filter(c => match(c)).sort((a, b) => F.st === 'minha' ? porOrdem(a, b) : (a.dia - b.dia || (me ? (b.por === me) - (a.por === me) : 0) || (me && a.por === me ? porOrdem(a, b) : a.nome.localeCompare(b.nome, 'pt'))));
   const zapIc = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>';
   $('#zap').innerHTML = doResumo().length ? `<button type="button" class="zap" onclick="enviarZap()">${zapIc}<span>${admin ? 'Enviar rotas da equipe' : 'Enviar minha rota'} no WhatsApp</span></button>` : '';
   const empMsg = !S.condos.length ? 'Nenhum condomínio cadastrado. Entre como gestor e use “Importar arquivo / lote”.' : F.st === 'minha' ? 'Você ainda não pegou nenhuma rota neste filtro.' : 'Nenhum condomínio neste filtro.';
