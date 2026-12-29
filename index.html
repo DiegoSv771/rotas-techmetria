@@ -590,10 +590,13 @@ $('#fm').onchange = e => { F.met = e.target.value; render(); };
 $('#fg').onchange = e => { F.grp = e.target.value; render(); };
 $('#fq').oninput = e => { F.q = e.target.value; render(); };
 /* ---------- Sincronização com a API de rotas ---------- */
-const API_BASE = '/api/rotas/';
+const API_BASE = 'https://hub.techmetria.com.br/wp-json/rotas-api/v1/';
 const pick = (o, ...ks) => { for (const k of ks) if (o[k] != null && o[k] !== '') return o[k]; return ''; };
-function setApiKey() {
-  const k = prompt('Cole a chave da API (rk_...). Fica salva só neste aparelho.\nDeixe vazio para remover.', localStorage.getItem('tm_apikey') || '');
+function setApiKey(fromSync) {
+  const msg = fromSync
+    ? 'Nenhuma chave da API salva neste aparelho.\nCole sua chave (rk_...) para sincronizar:'
+    : 'Cole a chave da API (rk_...). Fica salva só neste aparelho.\nDeixe vazio para remover.';
+  const k = prompt(msg, localStorage.getItem('tm_apikey') || '');
   if (k === null) return;
   if (k.trim()) { localStorage.setItem('tm_apikey', k.trim()); toast('Chave salva'); syncApi(true); } else { localStorage.removeItem('tm_apikey'); toast('Chave removida'); }
 }
@@ -655,7 +658,7 @@ let syncing = false;
 async function syncApi(manual) {
   if (syncing) { if (manual) toast('Sincronização já está em andamento...'); return; }
   if (!localStorage.getItem('tm_apikey')) {
-    if (manual) { toast('Configure a chave da API primeiro'); setApiKey(); }
+    if (manual) setApiKey(true);
     return;
   }
   syncing = true;
