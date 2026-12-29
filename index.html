@@ -572,7 +572,7 @@ async function apiLer() {
   const k = localStorage.getItem('tm_apikey'); if (!k) throw new Error('Configure a chave da API');
   const itens = [];
   for (let off = 0; ; off += 500) {
-    const r = await fetch(API_BASE + 'condominios?' + new URLSearchParams({ limit: 500, offset: off, total: 'false' }), { headers: { Authorization: 'Bearer ' + k } });
+    const r = await fetch(API_BASE + 'condominios?' + new URLSearchParams({ limit: 500, offset: off, total: 'false' }), { headers: { Authorization: 'Bearer ' + k, 'Content-Type': 'application/json' } });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.message || 'Erro ' + r.status);
     itens.push(...(j.data || []));
@@ -581,19 +581,45 @@ async function apiLer() {
 }
 function apiMap(a) {
   const tp = pick(a, 'tipos', 'tipo', 'servico', 'servicos');
-  return { apiId: String(a.id), dia: +pick(a, 'dia'), nome: String(pick(a, 'nome')).trim(), metodo: String(pick(a, 'metodo', 'método', 'leitura', 'tecnologia')).trim(),
-    bairro: String(pick(a, 'bairro', 'cidade')).trim(), tipos: parseTipos(Array.isArray(tp) ? tp.join(' ') : String(tp)), obs: String(pick(a, 'obs', 'observacao', 'observacoes')).trim() };
+  return { apiId: String(a.id), dia: +pick(a, 'dia'), nome: String(pick(a, 'nome')).trim(), metodo: String(pick(a, 'metodo')).trim(),
+    bairro: String(pick(a, 'localidade', 'bairro', 'cidade')).trim(), tipos: parseTipos(Array.isArray(tp) ? tp.join(' ') : String(tp)) };
 }
+/* Um cartão por registro da API: nunca duplica. O id sozinho não basta, porque a API pode reaproveitá-lo. */
 function apiMerge(p, lista) {
-  let ch = 0; const ids = new Set(lista.map(a => String(a.id))), kk = c => c.dia + '|' + strip(c.nome);
-  for (const a of lista) {
-    const m = apiMap(a); if (!m.nome || !(m.dia >= 1 && m.dia <= 31)) continue;
-    const c = p.condos.find(x => x.apiId === m.apiId) || p.condos.find(x => !x.apiId && kk(x) === kk(m));
-    if (!c) { p.condos.push({ id: uid(), status: 'livre', por: null, ...m, metodo: m.metodo || 'VISUAL' }); ch++; continue; }
-    for (const f of ['apiId', 'dia', 'nome', 'metodo', 'bairro', 'obs']) if (m[f] !== '' && c[f] !== m[f]) { c[f] = m[f]; ch++; }
+  const norm = s => strip(s).replace(/\s+/g, ' ').trim();
+  const nk = c => c.dia + '|' + norm(c.nome), full = c => nk(c) + '|' + (c.tipos || []).join() + '|' + norm(c.metodo);
+  const itens = lista.map(apiMap).filter(m => m.nome && m.dia >= 1 && m.dia <= 31);
+  const ligados = p.condos.filter(c => c.apiId).length;
+  if (!itens.length || itens.length < ligados / 2) throw new Error('A API devolveu poucos registros; nada foi alterado');
+  const livres = new Set(p.condos), par = new Map();
+  const passo = (chaveM, chaveC) => {
+    const idx = new Map();
+    for (const c of livres) { const k = chaveC(c); if (k !== null) { if (!idx.has(k)) idx.set(k, []); idx.get(k).push(c); } }
+    for (const m of itens) {
+      if (par.has(m)) continue;
+      const c = (idx.get(chaveM(m)) || []).find(x => livres.has(x));
+      if (c) { par.set(m, c); livres.delete(c); }
+    }
+  };
+  passo(m => m.apiId + '|' + nk(m), c => c.apiId ? c.apiId + '|' + nk(c) : null);
+  passo(full, full);
+  passo(nk, nk);
+  for (const m of itens) { // nomes com observação no final, vindos de cadastro antigo
+    if (par.has(m)) continue;
+    const c = [...livres].find(x => !x.apiId && +x.dia === m.dia && norm(x.nome) && norm(m.nome).startsWith(norm(x.nome)) && (x.tipos || []).join() === m.tipos.join());
+    if (c) { par.set(m, c); livres.delete(c); }
+  }
+  passo(m => m.apiId + '|' + m.dia, c => c.apiId ? c.apiId + '|' + c.dia : null);
+  let ch = 0;
+  for (const m of itens) {
+    const c = par.get(m);
+    if (!c) { p.condos.push({ id: uid(), status: 'livre', por: null, obs: '', ...m, metodo: m.metodo || 'VISUAL' }); ch++; continue; }
+    if (!c.apiId) { c.obs = ''; ch++; } // primeira ligação: a observação já vem no nome da API
+    for (const f of ['apiId', 'dia', 'nome', 'metodo', 'bairro']) if (m[f] !== '' && c[f] !== m[f]) { c[f] = m[f]; ch++; }
     if (m.tipos.length && JSON.stringify(c.tipos || []) !== JSON.stringify(m.tipos)) { c.tipos = m.tipos; ch++; }
   }
-  if (lista.length) { const n = p.condos.length; p.condos = p.condos.filter(c => !c.apiId || ids.has(c.apiId) || (c.status || 'livre') !== 'livre'); ch += n - p.condos.length; }
+  const sai = new Set([...livres].filter(c => c.apiId && (c.status || 'livre') === 'livre'));
+  if (sai.size) { p.condos = p.condos.filter(c => !sai.has(c)); ch += sai.size; }
   return ch;
 }
 let syncing = false;
