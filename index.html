@@ -226,7 +226,8 @@ dialog label{display:block;margin:12px 0 4px;font-size:12.5px;font-weight:600;co
 .days button.on{background:var(--g);color:#fff;border-color:var(--g)}
 #fdb{text-align:left;width:100%;font-weight:600}
 .ck{display:flex;gap:14px;flex-wrap:wrap}.ck label{display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);font-weight:600}.ck input{width:auto}
-@media(max-width:390px){.seg button{padding:10px 8px}.seg b{font-size:19px}.seg span{font-size:11px}.chip{font-size:12.5px;gap:5px}.brand-text strong{font-size:14.5px}header select{max-width:136px;font-size:12.5px}}
+@media(max-width:600px){header{padding:calc(8px + env(safe-area-inset-top)) 8px 8px}main{padding:10px 6px 34px}.toolbar-card{padding:10px;border-radius:15px}.seg{gap:6px}.seg button{padding:10px 8px;border-radius:13px}.seg span{font-size:10.5px;letter-spacing:-.01em}.seg button.seg-mine{padding:11px 12px}.c{padding:13px 12px;border-radius:15px}.zap{border-radius:13px}.adm-hero{padding:18px 14px;border-radius:16px}.adm-panel{padding:12px;border-radius:15px}}
+@media(max-width:390px){.seg{gap:5px}.seg button{padding:9px 6px}.seg b{font-size:19px}.seg span{font-size:10px;letter-spacing:-.015em}.chip{font-size:12.5px;gap:5px}.brand-text strong{font-size:14.5px}header select{max-width:136px;font-size:12.5px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -311,6 +312,14 @@ dialog label{display:block;margin:12px 0 4px;font-size:12.5px;font-weight:600;co
 <div id="k2w"><label>Repita o código</label><input id="k2" type="password" autocomplete="off"></div>
 <p id="kerr" style="color:#ef4444;font-size:13px;margin:6px 0 0"></p>
 <div style="display:flex;gap:6px;margin-top:12px"><button class="b1">Confirmar</button><button type="button" onclick="dk.close()">Cancelar</button></div>
+</form></dialog>
+<dialog id="da"><form id="fa">
+<h3 style="margin:0 0 6px">Modo gestor</h3>
+<p class="mt">Digite o PIN para acessar a Central de operações.</p>
+<label for="apin">PIN do gestor</label>
+<input id="apin" type="password" inputmode="numeric" autocomplete="off" required placeholder="••••">
+<p id="aerr" style="color:#ef4444;font-size:13px;margin:6px 0 0"></p>
+<div style="display:flex;gap:8px;margin-top:14px"><button class="b1" type="submit">Entrar</button><button type="button" onclick="da.close()">Cancelar</button></div>
 </form></dialog>
 <div id="toast"></div>
 
@@ -549,12 +558,29 @@ function drawDays() { $('#dgr').innerHTML = Array.from({ length: 31 }, (_, i) =>
 function togDia(d) { F.dias = F.dias.includes(d) ? F.dias.filter(x => x !== d) : F.dias.concat(d).sort(); drawDays(); render(); }
 
 /* ---------- Gestor ---------- */
+const da = $('#da'), fa = $('#fa'), apin = $('#apin'), aerr = $('#aerr');
 function toggleAdmin() {
   closeMenus(true);
   if (admin) { admin = false; openCardMenu = null; sessionStorage.removeItem('tm_adm'); return render(); }
-  if (prompt('PIN do gestor:') === ADMIN_PIN) { admin = true; sessionStorage.setItem('tm_adm', '1'); render(); syncApi(); }
-  else toast('PIN incorreto');
+  apin.value = '';
+  aerr.textContent = '';
+  da.showModal();
+  setTimeout(() => apin.focus(), 40);
 }
+fa.onsubmit = e => {
+  e.preventDefault();
+  if (apin.value.trim() === ADMIN_PIN) {
+    da.close();
+    admin = true;
+    sessionStorage.setItem('tm_adm', '1');
+    render();
+    syncApi();
+  } else {
+    aerr.textContent = 'PIN incorreto';
+    apin.value = '';
+    apin.focus();
+  }
+};
 $('#adb').onclick = toggleAdmin;
 function addL() { const n = (prompt('Nome do novo leiturista:') || '').trim(); if (n) mutate(p => p.leituristas.push({ id: uid(), nome: n })); }
 function renL(id) { const n = (prompt('Novo nome:', nomeL(id)) || '').trim(); if (n) mutate(p => { p.leituristas.find(l => l.id === id).nome = n; }); }
