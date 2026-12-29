@@ -1,5 +1,5 @@
-const V = 'techmetria-v2';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
+const V = 'techmetria-v3';
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'maskable-512.png', 'apple-touch-icon.png', 'favicon-32.png'];
 const CDN = 'https://cdn.jsdelivr.net/';
 
 self.addEventListener('install', e => {
@@ -11,8 +11,9 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== 'GET') return;
-  // Supabase (dados e realtime) nunca passa pelo cache
+  // Supabase e rotas de API nunca passam pelo cache
   if (u.hostname.endsWith('supabase.co') || u.hostname.endsWith('supabase.in')) return;
+  if (u.origin === location.origin && u.pathname.startsWith('/api/')) return;
   const mesmoSite = u.origin === location.origin;
   if (!mesmoSite && !r.url.startsWith(CDN)) return;
   // Rede primeiro (pega atualizações do app), cache como reserva offline

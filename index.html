@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Techmetria · Rotas de Leitura</title>
+<meta name="description" content="Gestão de rotas de leitura em tempo real - Techmetria Soluções Inteligentes">
+<meta property="og:title" content="Techmetria · Rotas de Leitura">
+<meta property="og:description" content="Gestão de rotas de leitura em tempo real - Techmetria Soluções Inteligentes">
 <meta name="theme-color" content="#0e3b27">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
@@ -54,6 +57,10 @@ button{border:1px solid var(--line);background:var(--card);border-radius:10px;pa
 button:active{transform:scale(.98)}
 @media(hover:hover){button:hover{border-color:color-mix(in srgb,var(--ink) 30%,var(--line))}header button:hover{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.4)}button.b1:hover{background:color-mix(in srgb,var(--g) 88%,#000)}}
 button.b1{background:var(--g);border-color:var(--g);color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.18)}
+button:disabled{opacity:.78;cursor:wait}
+button.syncing{display:inline-flex;align-items:center;justify-content:center;gap:7px;pointer-events:none}
+.spin{width:13px;height:13px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:tmspin .7s linear infinite;flex-shrink:0}
+@keyframes tmspin{to{transform:rotate(360deg)}}
 button.btn-grow{flex:1 1 60%}
 button.btn-sub{flex:0 1 auto;background:transparent;color:var(--mut)}
 button.dg{color:#dc2626;border-color:color-mix(in srgb,#dc2626 40%,var(--line))}
@@ -550,7 +557,7 @@ function render() {
   $('#list').innerHTML = items.length ? items.map(card).join('') : `<div class="emp">${S.condos.length ? 'Nenhum condomínio neste filtro.' : 'Nenhum condomínio cadastrado. Entre como gestor e use “Importar arquivo / lote”.'}</div>`;
   $('#adb').textContent = admin ? 'Sair do modo gestor' : 'Gestor';
   $('#adm').innerHTML = admin ? `<div class="adm"><b>Painel do gestor</b>
-    <div class="r"><button class="b1" onclick="openC()">+ Condomínio</button><button onclick="di.showModal()">Importar arquivo / lote</button><button class="b1" onclick="syncApi(true)">Sincronizar API</button><button onclick="setApiKey()">Chave da API</button>${S.condos.some(needsFix) ? `<button class="b1" onclick="fixC()">Corrigir ${S.condos.filter(needsFix).length} cadastros</button>` : ''}<button class="dg" onclick="resetMes()">Reiniciar mês</button></div>
+    <div class="r"><button class="b1" onclick="openC()">+ Condomínio</button><button onclick="di.showModal()">Importar arquivo / lote</button><button id="syncBtn" class="b1${syncing ? ' syncing' : ''}" onclick="syncApi(true)"${syncing ? ' disabled aria-busy="true"' : ''}>${syncing ? '<span class="spin" aria-hidden="true"></span>Sincronizando...' : 'Sincronizar API'}</button><button onclick="setApiKey()">Chave da API</button>${S.condos.some(needsFix) ? `<button class="b1" onclick="fixC()">Corrigir ${S.condos.filter(needsFix).length} cadastros</button>` : ''}<button class="dg" onclick="resetMes()">Reiniciar mês</button></div>
     <div style="margin-top:10px"><b>Leituristas (${S.leituristas.length})</b> <button onclick="addL()">+ Adicionar</button>
     ${S.leituristas.map(l => `<div class="l"><span class="sp">${esc(l.nome)} <small class="mt">${l.hash ? '· código criado' : '· sem código'}</small></span><button onclick="resetK('${l.id}')">Redefinir código</button><button onclick="renL('${l.id}')">Renomear</button><button class="dg" onclick="delL('${l.id}')">Remover</button></div>`).join('')}</div></div>` : '';
 }
@@ -561,7 +568,7 @@ $('#fm').onchange = e => { F.met = e.target.value; render(); };
 $('#fg').onchange = e => { F.grp = e.target.value; render(); };
 $('#fq').oninput = e => { F.q = e.target.value; render(); };
 /* ---------- Sincronização com a API de rotas ---------- */
-const API_BASE = 'https://hub.techmetria.com.br/wp-json/rotas-api/v1/';
+const API_BASE = '/api/rotas/';
 const pick = (o, ...ks) => { for (const k of ks) if (o[k] != null && o[k] !== '') return o[k]; return ''; };
 function setApiKey() {
   const k = prompt('Cole a chave da API (rk_...). Fica salva só neste aparelho.\nDeixe vazio para remover.', localStorage.getItem('tm_apikey') || '');
@@ -572,7 +579,7 @@ async function apiLer() {
   const k = localStorage.getItem('tm_apikey'); if (!k) throw new Error('Configure a chave da API');
   const itens = [];
   for (let off = 0; ; off += 500) {
-    const r = await fetch(API_BASE + 'condominios?' + new URLSearchParams({ limit: 500, offset: off, total: 'false' }), { headers: { Authorization: 'Bearer ' + k, 'Content-Type': 'application/json' } });
+    const r = await fetch(API_BASE + 'condominios?' + new URLSearchParams({ limit: 500, offset: off, total: 'false' }), { headers: { Authorization: 'Bearer ' + k, Accept: 'application/json' } });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.message || 'Erro ' + r.status);
     itens.push(...(j.data || []));
@@ -624,13 +631,20 @@ function apiMerge(p, lista) {
 }
 let syncing = false;
 async function syncApi(manual) {
-  if (syncing || !localStorage.getItem('tm_apikey')) return; syncing = true;
+  if (syncing) { if (manual) toast('Sincronização já está em andamento...'); return; }
+  if (!localStorage.getItem('tm_apikey')) {
+    if (manual) { toast('Configure a chave da API primeiro'); setApiKey(); }
+    return;
+  }
+  syncing = true;
+  render();
+  if (manual) toast('Sincronizando com a API...');
   try {
     const lista = await apiLer();
     if (!apiMerge(JSON.parse(JSON.stringify(S)), lista)) { if (manual) toast('Rotas já estão atualizadas'); return; }
     let n = 0; if (await mutate(p => { n = apiMerge(p, lista); })) toast('Rotas atualizadas pela API (' + n + ' alterações)');
-  } catch (e) { toast('API: ' + (e.message === 'Failed to fetch' ? 'bloqueada (CORS) ou sem internet' : e.message)); }
-  finally { syncing = false; }
+  } catch (e) { toast('API: ' + (e.message === 'Failed to fetch' ? 'sem conexão com o servidor' : e.message)); }
+  finally { syncing = false; render(); }
 }
 setInterval(() => { if (admin && loaded) syncApi(); }, 300000);
 
