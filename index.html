@@ -308,8 +308,9 @@ async function load() {
   const { data, error } = await sb.from(T).select('payload').eq('id', ID).maybeSingle();
   if (error) return toast('Erro ao carregar: ' + error.message);
   if (data && data.payload) S = data.payload;
-  else await sb.from(T).upsert({ id: ID, payload: S });
+  else { S.mesRef = mesAtual(); await sb.from(T).upsert({ id: ID, payload: S }); }
   loaded = true; render();
+  checkAutoReset();
 }
 async function mutate(fn) {
   try {
@@ -434,7 +435,28 @@ function fixC() {
   }));
   toast('Cadastros corrigidos');
 }
-function resetMes() { if (confirm('Reiniciar o mês? Todos os condomínios voltam para Disponíveis.')) mutate(p => p.condos.forEach(c => { c.status = 'livre'; c.por = null; delete c.ordem; })); }
+const mesAtual = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1); };
+let resettingMes = false;
+async function checkAutoReset() {
+  if (!loaded || resettingMes) return;
+  const cur = mesAtual();
+  if (S.mesRef === cur) return;
+  resettingMes = true;
+  let resetou = false;
+  try {
+    await mutate(p => {
+      if (p.mesRef === cur) return;
+      if (p.mesRef && p.mesRef < cur) {
+        p.condos.forEach(c => { c.status = 'livre'; c.por = null; delete c.ordem; });
+        resetou = true;
+      }
+      if (!p.mesRef || p.mesRef < cur) p.mesRef = cur;
+    });
+    if (resetou) toast('Novo mês iniciado automaticamente: rotas disponíveis');
+  } finally {
+    resettingMes = false;
+  }
+}
 function delC(id) { const c = S.condos.find(x => x.id === id); if (c && confirm('Excluir ' + c.nome + '?')) mutate(p => { p.condos = p.condos.filter(x => x.id !== id); }); }
 function openC(id) {
   editId = id || null; const c = S.condos.find(x => x.id === id) || {};
@@ -557,7 +579,7 @@ function render() {
   $('#list').innerHTML = items.length ? items.map(card).join('') : `<div class="emp">${S.condos.length ? 'Nenhum condomínio neste filtro.' : 'Nenhum condomínio cadastrado. Entre como gestor e use “Importar arquivo / lote”.'}</div>`;
   $('#adb').textContent = admin ? 'Sair do modo gestor' : 'Gestor';
   $('#adm').innerHTML = admin ? `<div class="adm"><b>Painel do gestor</b>
-    <div class="r"><button class="b1" onclick="openC()">+ Condomínio</button><button onclick="di.showModal()">Importar arquivo / lote</button><button id="syncBtn" class="b1${syncing ? ' syncing' : ''}" onclick="syncApi(true)"${syncing ? ' disabled aria-busy="true"' : ''}>${syncing ? '<span class="spin" aria-hidden="true"></span>Sincronizando...' : 'Sincronizar API'}</button><button onclick="setApiKey()">Chave da API</button>${S.condos.some(needsFix) ? `<button class="b1" onclick="fixC()">Corrigir ${S.condos.filter(needsFix).length} cadastros</button>` : ''}<button class="dg" onclick="resetMes()">Reiniciar mês</button></div>
+    <div class="r"><button class="b1" onclick="openC()">+ Condomínio</button><button onclick="di.showModal()">Importar arquivo / lote</button><button id="syncBtn" class="b1${syncing ? ' syncing' : ''}" onclick="syncApi(true)"${syncing ? ' disabled aria-busy="true"' : ''}>${syncing ? '<span class="spin" aria-hidden="true"></span>Sincronizando...' : 'Sincronizar API'}</button><button onclick="setApiKey()">Chave da API</button>${S.condos.some(needsFix) ? `<button class="b1" onclick="fixC()">Corrigir ${S.condos.filter(needsFix).length} cadastros</button>` : ''}</div>
     <div style="margin-top:10px"><b>Leituristas (${S.leituristas.length})</b> <button onclick="addL()">+ Adicionar</button>
     ${S.leituristas.map(l => `<div class="l"><span class="sp">${esc(l.nome)} <small class="mt">${l.hash ? '· código criado' : '· sem código'}</small></span><button onclick="resetK('${l.id}')">Redefinir código</button><button onclick="renL('${l.id}')">Renomear</button><button class="dg" onclick="delL('${l.id}')">Remover</button></div>`).join('')}</div></div>` : '';
 }
@@ -647,6 +669,8 @@ async function syncApi(manual) {
   finally { syncing = false; render(); }
 }
 setInterval(() => { if (admin && loaded) syncApi(); }, 300000);
+setInterval(checkAutoReset, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && loaded) checkAutoReset(); });
 
 render(); load().then(() => admin && syncApi());
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
