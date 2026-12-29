@@ -51,6 +51,25 @@ header select{width:auto;max-width:150px;background-color:rgba(255,255,255,.1);c
 header select option{color:#0f172a;background:#fff}
 header button{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.22);padding:7px 12px;font-size:13px;min-height:0}
 header select:focus{border-color:#fff;box-shadow:none}
+.brand-menu-wrap{position:relative;display:flex;align-items:center}
+header .brand-btn{display:flex;align-items:center;gap:10px;background:transparent;border:1px solid transparent;border-radius:12px;padding:3px 8px 3px 3px;min-height:0;text-align:left;color:#fff}
+header .brand-btn:hover,header .brand-btn[aria-expanded="true"]{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.22)}
+.brand-logo-wrap{position:relative;display:inline-flex;flex-shrink:0}
+.brand-logo-wrap img{border-radius:8px;display:block}
+.brand-adm-dot{position:absolute;right:-3px;bottom:-3px;width:11px;height:11px;border-radius:50%;background:#4ade80;border:2px solid var(--hdr)}
+.brand-text{display:flex;flex-direction:column;line-height:1.15}
+.brand-text strong{font-size:16px;font-weight:700;letter-spacing:-.01em}
+.pop-menu{position:absolute;min-width:190px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 12px 28px rgba(0,0,0,.22);z-index:30}
+.pop-menu[hidden]{display:none}
+.brand-pop{top:calc(100% + 8px);left:0;min-width:215px}
+.pop-head{padding:8px 10px 7px;margin-bottom:4px;border-bottom:1px solid var(--line2);display:flex;flex-direction:column;gap:1px}
+.pop-head span{font-size:13.5px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pop-head small{font-size:11.5px;color:var(--mut);opacity:1;margin:0}
+header .pop-menu .pop-item,.pop-menu .pop-item{width:100%;display:flex;align-items:center;gap:10px;background:transparent;border:none;border-radius:8px;padding:9px 10px;min-height:38px;font-size:13.5px;font-weight:600;color:var(--ink);text-align:left;cursor:pointer}
+header .pop-menu .pop-item:hover,.pop-menu .pop-item:hover{background:var(--chip);border-color:transparent}
+.pop-menu .pop-item.dg{color:#dc2626}
+:root[data-theme="dark"] .pop-menu .pop-item.dg{color:#f87171}
+.pop-ic{width:18px;text-align:center;font-size:15px;line-height:1;flex-shrink:0}
 
 /* Botões */
 button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 14px;min-height:40px;cursor:pointer;font-weight:600;font-size:14px;transition:background .15s,border-color .15s,transform .05s}
@@ -61,7 +80,7 @@ button:disabled{opacity:.78;cursor:wait}
 button.syncing{display:inline-flex;align-items:center;justify-content:center;gap:7px;pointer-events:none}
 .spin{width:13px;height:13px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:tmspin .7s linear infinite;flex-shrink:0}
 @keyframes tmspin{to{transform:rotate(360deg)}}
-button.btn-grow{flex:1 1 60%}
+button.btn-grow{flex:1 1 116px}
 button.btn-sub{flex:0 1 auto;background:transparent;color:var(--mut)}
 button.dg{color:#dc2626;border-color:color-mix(in srgb,#dc2626 40%,var(--line))}
 :root[data-theme="dark"] button.dg{color:#f87171}
@@ -77,11 +96,10 @@ main{max-width:900px;margin:0 auto;padding:14px 12px}
 .filter-toggle.active{border-color:var(--g);color:var(--gt)}
 .badge-cnt{background:var(--g);color:#fff;border-radius:99px;padding:1px 7px;font-size:11px;font-weight:700}
 
-.type-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 1px 4px;margin-bottom:12px;scrollbar-width:none}
-.type-chips::-webkit-scrollbar{display:none}
-.chip{white-space:nowrap;border-radius:99px;padding:7px 14px;min-height:36px;font-size:13.5px;display:inline-flex;align-items:center;gap:7px;background:var(--card);border-color:var(--line)}
+.type-chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:0;margin-bottom:10px}
+.chip{width:100%;justify-content:center;white-space:nowrap;border-radius:10px;padding:8px 4px;min-height:38px;font-size:13px;display:inline-flex;align-items:center;gap:6px;background:var(--card);border-color:var(--line);box-shadow:var(--shadow)}
 .chip[data-tipo="agua"]{--u:var(--water)}.chip[data-tipo="gas"]{--u:var(--gas)}.chip[data-tipo="energia"]{--u:var(--energy)}
-.chip[data-tipo]:not([data-tipo="todos"])::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--u)}
+.chip[data-tipo]:not([data-tipo="todos"])::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--u);flex-shrink:0}
 .chip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
 
 .filter-drawer{display:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;box-shadow:var(--shadow)}
@@ -89,18 +107,26 @@ main{max-width:900px;margin:0 auto;padding:14px 12px}
 .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 
 /* Indicadores */
-.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
-.seg button{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:12px 10px 9px;min-height:0;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);overflow:hidden;--tone:var(--ink)}
-.seg button::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--tone)}
-.seg button:nth-child(2){--tone:#64748b}.seg button:nth-child(3){--tone:var(--amb)}.seg button:nth-child(4){--tone:var(--g)}
-.seg b{font-size:23px;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.seg button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:10px 6px;min-height:0;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.seg b{font-size:21px;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .seg span{font-size:11.5px;font-weight:500;color:var(--mut);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.seg button.on{border-color:var(--tone);box-shadow:0 0 0 1px var(--tone);background:color-mix(in srgb,var(--tone) 8%,var(--card))}
+.seg button.on{border-color:var(--g);background:color-mix(in srgb,var(--g) 12%,var(--card));box-shadow:0 0 0 1px color-mix(in srgb,var(--g) 35%,transparent)}
+.seg button.on b{color:var(--gt)}
 .seg button.on span{color:var(--ink);font-weight:700}
+.seg button.seg-mine{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center;text-align:left;padding:10px 14px;gap:10px}
+.seg-mine-l{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0}
+.seg-mine-l strong{font-size:13.5px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.seg-mine-l small{font-size:11.5px;color:var(--mut);font-weight:500}
+.seg-mine-r{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.seg-mine-r b{font-size:20px}
+.seg-mine-r .chev{font-size:18px;line-height:1;color:var(--mut)}
+.seg button.seg-mine.on .seg-mine-l strong{color:var(--gt)}
 
 /* Cartões */
-.c{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px 12px 16px;margin-bottom:10px;display:grid;grid-template-columns:48px minmax(0,1fr);gap:2px 12px;box-shadow:var(--shadow);overflow:hidden}
-.c::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--line)}
+.c{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px 12px 16px;margin-bottom:10px;display:grid;grid-template-columns:48px minmax(0,1fr);gap:2px 12px;box-shadow:var(--shadow)}
+.c.menu-open{z-index:8}
+.c::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--line);border-radius:14px 0 0 14px}
 .c.rota::before{background:var(--amb)}.c.ok::before{background:var(--g)}
 .dia{grid-row:span 2;align-self:start;height:52px;background:var(--chip);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:700;font-size:20px;line-height:1;font-variant-numeric:tabular-nums}
 .dia::before{content:"dia";font-size:10px;font-weight:600;color:var(--mut);line-height:1}
@@ -126,6 +152,10 @@ main{max-width:900px;margin:0 auto;padding:14px 12px}
 .st.livre::before{background:transparent;border:2px solid currentColor}
 .st.rota{color:var(--am)}.st.ok{color:var(--gt)}
 .ac{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;padding-top:10px;border-top:1px solid var(--line2)}
+.more-wrap{position:relative;flex:0 0 auto}
+.more-btn{width:40px;height:40px;min-height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;color:var(--mut);background:transparent;border-color:transparent;border-radius:10px}
+.more-btn:hover,.more-wrap.open .more-btn{background:var(--chip);border-color:var(--line);color:var(--ink)}
+.card-pop{bottom:calc(100% + 6px);right:0;min-width:152px}
 
 .ord{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--mut)}
 .ord select{width:auto;padding:7px 28px 7px 10px}
@@ -151,21 +181,26 @@ dialog label{display:block;margin:12px 0 4px;font-size:13px;font-weight:600;colo
 .days button.on{background:var(--g);color:#fff;border-color:var(--g)}
 #fdb{text-align:left;width:100%;font-weight:500}
 .ck{display:flex;gap:14px;flex-wrap:wrap}.ck label{display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);font-weight:500}.ck input{width:auto}
-@media(max-width:380px){.seg button{padding:11px 8px 8px}.seg b{font-size:20px}header h1{font-size:15px}}
+@media(max-width:380px){.seg button{padding:9px 4px}.seg b{font-size:19px}.seg span{font-size:11px}.chip{font-size:12.5px;gap:5px}.brand-text strong{font-size:15px}header select{max-width:130px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <header>
-<img src="icon-192.png" width="34" height="34" alt="Techmetria" style="border-radius:8px">
-<div><h1>Techmetria<small>Rotas de Leitura</small></h1></div>
+<div class="brand-menu-wrap" id="brandMenuWrap">
+<button type="button" class="brand-btn" id="brandBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="brandMenu" title="Opções">
+<span class="brand-logo-wrap"><img src="icon-192.png" width="34" height="34" alt="Techmetria"><span class="brand-adm-dot" id="brandAdmDot" hidden></span></span>
+<span class="brand-text"><strong>Techmetria</strong><small>Rotas de Leitura</small></span>
+</button>
+<div class="pop-menu brand-pop" id="brandMenu" role="menu" hidden>
+<div class="pop-head"><span id="brandMenuUser">Rotas de Leitura</span><small id="brandMenuRole">Modo leiturista</small></div>
+<button type="button" class="pop-item" id="themeBtn" role="menuitem"><span class="pop-ic" id="themeIc">🌙</span><span id="themeTxt">Modo escuro</span></button>
+<button type="button" class="pop-item" id="adb" role="menuitem"><span class="pop-ic">🛡️</span><span id="adbTxt">Modo gestor</span></button>
+</div>
+</div>
 <span class="sp"></span>
 <span class="dot" id="dot" title="Sincronização em tempo real"></span>
 <select id="me" aria-label="Meu nome"></select>
-<div style="flex-basis:100%;display:flex;justify-content:space-between;align-items:center">
-<button type="button" id="themeBtn" aria-label="Alternar tema" title="Alternar modo claro/escuro" style="font-size:18px;line-height:1;min-width:44px;min-height:38px">🌙</button>
-<button type="button" id="adb">Gestor</button>
-</div>
 </header>
 <main>
 <div id="adm"></div>
@@ -246,7 +281,34 @@ let S = { leituristas: Array.from({length:10}, (_, i) => ({id:'l'+(i+1), nome:'L
 let me = localStorage.getItem('tm_me') || '', key = localStorage.getItem('tm_key') || '', loaded = false, fails = 0, lock = 0;
 let admin = sessionStorage.getItem('tm_adm') === '1';
 let F = { dias: [pad(new Date().getDate())], tipo: 'todos', st: 'todos', met: 'todos', grp: 'todos', bai: 'todos', q: '' };
-let editId = null;
+let editId = null, openCardMenu = null;
+
+/* ---------- Menus suspensos (Logo e ⋮ dos cartões) ---------- */
+function closeMenus(skipRender) {
+  const bm = $('#brandMenu'), bb = $('#brandBtn');
+  if (bm && !bm.hidden) { bm.hidden = true; bb.setAttribute('aria-expanded', 'false'); }
+  if (openCardMenu !== null) { openCardMenu = null; if (!skipRender) render(); }
+}
+$('#brandBtn').onclick = e => {
+  e.stopPropagation();
+  if (openCardMenu !== null) { openCardMenu = null; render(); }
+  const bm = $('#brandMenu'), willOpen = bm.hidden;
+  bm.hidden = !willOpen;
+  $('#brandBtn').setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+};
+function toggleCardMenu(e, id) {
+  e.stopPropagation();
+  const bm = $('#brandMenu');
+  if (bm && !bm.hidden) { bm.hidden = true; $('#brandBtn').setAttribute('aria-expanded', 'false'); }
+  openCardMenu = openCardMenu === id ? null : id;
+  render();
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('#brandMenuWrap') && !e.target.closest('.more-wrap')) closeMenus();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeMenus();
+});
 
 /* ---------- Tema (Claro / Escuro) ---------- */
 function applyTheme(mode) {
@@ -258,13 +320,14 @@ function applyTheme(mode) {
     localStorage.removeItem('tm_theme');
   }
   const isLight = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() === '#f1f5f9';
-  $('#themeBtn').textContent = isLight ? '🌙' : '☀️';
+  $('#themeIc').textContent = isLight ? '🌙' : '☀️';
+  $('#themeTxt').textContent = isLight ? 'Modo escuro' : 'Modo claro';
   $('#themeBtn').setAttribute('aria-label', isLight ? 'Mudar para modo escuro' : 'Mudar para modo claro');
 }
 $('#themeBtn').onclick = () => {
-  const cur = localStorage.getItem('tm_theme');
   const isLight = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() === '#f1f5f9';
   applyTheme(isLight ? 'dark' : 'light');
+  closeMenus(true);
 };
 applyTheme(localStorage.getItem('tm_theme'));
 
@@ -414,7 +477,8 @@ function togDia(d) { F.dias = F.dias.includes(d) ? F.dias.filter(x => x !== d) :
 
 /* ---------- Gestor ---------- */
 function toggleAdmin() {
-  if (admin) { admin = false; sessionStorage.removeItem('tm_adm'); return render(); }
+  closeMenus(true);
+  if (admin) { admin = false; openCardMenu = null; sessionStorage.removeItem('tm_adm'); return render(); }
   if (prompt('PIN do gestor:') === ADMIN_PIN) { admin = true; sessionStorage.setItem('tm_adm', '1'); render(); syncApi(); }
   else toast('PIN incorreto');
 }
@@ -537,8 +601,16 @@ function match(c, skipSt) {
   if (F.grp !== 'todos' && grupo(c) !== F.grp) return false;
   if (F.bai !== 'todos' && c.bairro !== F.bai) return false;
   if (F.q && !(c.nome + ' ' + c.bairro).toLowerCase().includes(F.q.toLowerCase())) return false;
-  if (!skipSt && F.st !== 'todos' && (c.status || 'livre') !== F.st) return false;
+  if (!skipSt && F.st !== 'todos') {
+    if (F.st === 'minha') { if (!me || c.por !== me || (c.status || 'livre') === 'livre') return false; }
+    else if ((c.status || 'livre') !== F.st) return false;
+  }
   return true;
+}
+function toggleMinhaRota() {
+  if (!me) { toast('Selecione seu nome no topo para ver sua rota'); $('#me').focus(); return; }
+  F.st = F.st === 'minha' ? 'todos' : 'minha';
+  render();
 }
 function opts(sel, list, val) { sel.innerHTML = list.map(([v, t]) => `<option value="${esc(v)}"${v === val ? ' selected' : ''}>${esc(t)}</option>`).join(''); }
 function card(c) {
@@ -548,17 +620,19 @@ function card(c) {
   else if (st === 'ok' && (mine || admin)) b = `<button class="btn-sub" onclick="act('${c.id}','devolver')">Reabrir</button>`;
   const rota = st === 'livre' ? [] : rotaDe(S.condos, c.por, c.dia), pos = rota.findIndex(x => x.id === c.id) + 1;
   if (pos && rota.length > 1 && (mine || admin)) b = `<label class="ord">Visitar <select onchange="act('${c.id}','ordem',+this.value)">${rota.map((_, i) => `<option value="${i + 1}"${i + 1 === pos ? ' selected' : ''}>${i + 1}º</option>`).join('')}</select></label>` + b;
-  if (admin) b += `<button onclick="openC('${c.id}')">Editar</button><button class="dg" onclick="delC('${c.id}')">Excluir</button>`;
+  const menuOpen = admin && openCardMenu === c.id;
+  const more = admin ? `<div class="more-wrap${menuOpen ? ' open' : ''}"><button type="button" class="more-btn" aria-label="Mais opções" aria-haspopup="menu" aria-expanded="${menuOpen ? 'true' : 'false'}" onclick="toggleCardMenu(event,'${c.id}')"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>${menuOpen ? `<div class="pop-menu card-pop" role="menu"><button type="button" class="pop-item" role="menuitem" onclick="closeMenus();openC('${c.id}')"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Editar</button><button type="button" class="pop-item dg" role="menuitem" onclick="closeMenus();delC('${c.id}')"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Excluir</button></div>` : ''}</div>` : '';
   const lbl = st === 'livre' ? 'Disponível' : (st === 'rota' ? 'Em rota · ' : 'Concluído · ') + esc(nomeL(c.por)) + (pos ? ' · ' + pos + 'º' : '');
   const tags = esc(norm(c.metodo)).split(/\s*[\/\-]\s*/).filter(Boolean).map(m => `<span class="tag ${metClass(m)}">${m}</span>`).join('');
-  return `<div class="c ${st}"><div class="dia">${pad(c.dia)}</div>
+  return `<div class="c ${st}${menuOpen ? ' menu-open' : ''}"><div class="dia">${pad(c.dia)}</div>
   <div><div class="nm">${tiposOf(c).map(t => `<span class="tp ${t}">${TPN[t]}</span>`).join('')}${esc(c.nome)}</div><div class="mt">${esc(c.bairro)} · ${GN[grupo(c)]}</div>
   <div style="margin-top:5px">${tags}</div>
   ${c.obs ? `<div class="ob">${esc(c.obs)}</div>` : ''}</div>
-  <div class="ac"><span class="st ${st}">${lbl}</span><span class="sp"></span>${b}</div></div>`;
+  <div class="ac"><span class="st ${st}">${lbl}</span><span class="sp"></span>${b}${more}</div></div>`;
 }
 function render() {
   checkSession();
+  if (!me && F.st === 'minha') F.st = 'todos';
   opts($('#me'), [['', 'Quem é você?']].concat(S.leituristas.map(l => [l.id, l.nome])), me);
   $('#fdb').textContent = F.dias.length ? (F.dias.length === 1 ? 'Dia ' : 'Dias ') + F.dias.join(', ') : 'Todos os dias';
   opts($('#ft'), [['todos', 'Água, Gás e Energia']].concat(Object.entries(TPN)), F.tipo);
@@ -572,12 +646,21 @@ function render() {
   badge.style.display = activeFilters ? '' : 'none';
 
   const base = S.condos.filter(c => match(c, true)), n = s => base.filter(c => (c.status || 'livre') === s).length;
+  const minhas = me ? base.filter(c => c.por === me && (c.status || 'livre') !== 'livre') : [];
+  const minhasOk = minhas.filter(c => c.status === 'ok').length;
+  const minhaSub = !me ? 'Selecione seu nome no topo' : minhas.length ? minhasOk + ' de ' + minhas.length + ' concluídos' : 'Nenhuma rota pega neste filtro';
+  const minhaLabel = me ? 'Minha rota · ' + esc(nomeL(me)) : 'Minha rota do dia';
   $('#seg').innerHTML = [['todos', 'Todos', base.length], ['livre', 'Disponíveis', n('livre')], ['rota', 'Em Rota', n('rota')], ['ok', 'Concluídos', n('ok')]]
-    .map(([k, t, v]) => `<button class="${F.st === k ? 'on' : ''}" onclick="F.st='${k}';render()"><b>${v}</b><span>${t}</span></button>`).join('');
+    .map(([k, t, v]) => `<button type="button" class="${F.st === k ? 'on' : ''}" onclick="F.st='${k}';render()"><b>${v}</b><span>${t}</span></button>`).join('') +
+    `<button type="button" class="seg-mine${F.st === 'minha' ? ' on' : ''}" onclick="toggleMinhaRota()"><span class="seg-mine-l"><strong>${minhaLabel}</strong><small>${minhaSub}</small></span><span class="seg-mine-r"><b>${minhas.length}</b><span class="chev" aria-hidden="true">${F.st === 'minha' ? '×' : '›'}</span></span></button>`;
   const items = S.condos.filter(c => match(c)).sort((a, b) => a.dia - b.dia || (me ? (b.por === me) - (a.por === me) : 0) || (me && a.por === me ? porOrdem(a, b) : a.nome.localeCompare(b.nome, 'pt')));
   $('#zap').innerHTML = doResumo().length ? `<button type="button" class="zap" onclick="enviarZap()">📲 ${admin ? 'Enviar rotas da equipe' : 'Enviar minha rota'} no WhatsApp</button>` : '';
-  $('#list').innerHTML = items.length ? items.map(card).join('') : `<div class="emp">${S.condos.length ? 'Nenhum condomínio neste filtro.' : 'Nenhum condomínio cadastrado. Entre como gestor e use “Importar arquivo / lote”.'}</div>`;
-  $('#adb').textContent = admin ? 'Sair do modo gestor' : 'Gestor';
+  const empMsg = !S.condos.length ? 'Nenhum condomínio cadastrado. Entre como gestor e use “Importar arquivo / lote”.' : F.st === 'minha' ? 'Você ainda não pegou nenhuma rota neste filtro.' : 'Nenhum condomínio neste filtro.';
+  $('#list').innerHTML = items.length ? items.map(card).join('') : `<div class="emp">${empMsg}</div>`;
+  $('#brandMenuUser').textContent = me ? nomeL(me) : 'Rotas de Leitura';
+  $('#brandMenuRole').textContent = admin ? 'Modo gestor ativo' : 'Modo leiturista';
+  $('#brandAdmDot').hidden = !admin;
+  $('#adbTxt').textContent = admin ? 'Sair do modo gestor' : 'Modo gestor';
   $('#adm').innerHTML = admin ? `<div class="adm"><b>Painel do gestor</b>
     <div class="r"><button class="b1" onclick="openC()">+ Condomínio</button><button onclick="di.showModal()">Importar arquivo / lote</button><button id="syncBtn" class="b1${syncing ? ' syncing' : ''}" onclick="syncApi(true)"${syncing ? ' disabled aria-busy="true"' : ''}>${syncing ? '<span class="spin" aria-hidden="true"></span>Sincronizando...' : 'Sincronizar API'}</button><button onclick="setApiKey()">Chave da API</button>${S.condos.some(needsFix) ? `<button class="b1" onclick="fixC()">Corrigir ${S.condos.filter(needsFix).length} cadastros</button>` : ''}</div>
     <div style="margin-top:10px"><b>Leituristas (${S.leituristas.length})</b> <button onclick="addL()">+ Adicionar</button>
