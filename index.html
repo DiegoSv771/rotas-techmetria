@@ -162,11 +162,39 @@ main{max-width:900px;margin:0 auto;padding:14px 12px}
 .zap{width:100%;margin-bottom:12px;background:#15803d;border-color:#15803d;color:#fff}
 
 /* Gestor */
-.adm{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--g);border-radius:14px;padding:14px;margin-bottom:14px;box-shadow:var(--shadow)}
-.adm>b{font-size:16px}
-.adm .r{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.l{display:flex;gap:8px;align-items:center;margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line2);flex-wrap:wrap}
-.l button{min-height:34px;padding:5px 10px;font-size:13px}
+.adm{border:0;border-radius:20px;padding:0;background:transparent;box-shadow:none;overflow:visible;margin-bottom:14px}
+.adm-hero{position:relative;overflow:hidden;padding:22px;border-radius:20px;color:#fff;background:linear-gradient(125deg,#073b2a 0%,#0d6542 58%,#15945b 100%);box-shadow:0 12px 30px rgba(8,75,48,.18);margin-bottom:14px}
+.adm-hero:after{content:"";position:absolute;width:210px;height:210px;border:1px solid rgba(255,255,255,.12);border-radius:50%;right:-65px;top:-105px;box-shadow:0 0 0 24px rgba(255,255,255,.035),0 0 0 50px rgba(255,255,255,.025)}
+.adm-kicker{font-size:11px;letter-spacing:.13em;text-transform:uppercase;font-weight:800;opacity:.72}
+.adm-hero h2{font-size:clamp(22px,4vw,30px);letter-spacing:-.04em;margin:5px 0 3px;line-height:1.1}
+.adm-hero p{font-size:13px;opacity:.8;margin:0;max-width:440px}
+.adm-live{display:inline-flex;align-items:center;gap:7px;margin-top:15px;padding:6px 10px;border-radius:99px;background:rgba(255,255,255,.12);font-size:11px;font-weight:700}
+.adm-live:before{content:"";width:7px;height:7px;border-radius:50%;background:#86efac;box-shadow:0 0 0 3px rgba(134,239,172,.18)}
+.adm-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:14px}
+.adm-kpi{min-width:0;padding:13px;border:1px solid var(--line);border-radius:15px;background:var(--card);box-shadow:var(--shadow)}
+.adm-kpi small{display:block;color:var(--mut);font-size:11px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adm-kpi strong{display:block;font-size:clamp(21px,4vw,27px);line-height:1.2;letter-spacing:-.04em;margin-top:5px;font-variant-numeric:tabular-nums}
+.adm-kpi em{display:block;font-style:normal;color:var(--mut);font-size:10px;margin-top:3px}
+.adm-progress{height:6px;background:var(--line2);border-radius:99px;overflow:hidden;margin-top:9px}.adm-progress span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#16a34a,#4ade80)}
+.adm-panel{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:15px;margin-bottom:12px;box-shadow:var(--shadow)}
+.adm-panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:11px}
+.adm-panel-head b{font-size:14px;letter-spacing:-.01em}.adm-panel-head small{color:var(--mut);font-size:11px}
+.adm-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.adm-actions button{min-height:44px;text-align:left;display:flex;align-items:center;gap:9px;padding:10px 12px;font-size:12px}
+.adm-actions button span:not(.spin){font-size:17px;width:23px;text-align:center;flex-shrink:0}
+.adm-actions button.syncing{justify-content:flex-start}
+.adm-actions .spin{width:14px;height:14px;margin:0 4px}
+.adm-actions .adm-wide{grid-column:1/-1}
+.adm-team{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.adm-person{border:1px solid var(--line2);border-radius:13px;padding:11px;min-width:0;background:color-mix(in srgb,var(--bg) 42%,var(--card))}
+.adm-person-top{display:flex;align-items:center;gap:8px;min-width:0}
+.adm-avatar{width:34px;height:34px;flex:0 0 34px;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--g) 13%,var(--card));color:var(--gt);font-size:13px;font-weight:800}
+.adm-person-name{font-size:12px;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.adm-person-sub{font-size:10px;color:var(--mut);margin-top:1px}
+.adm-person-stats{display:flex;gap:12px;margin:10px 0 9px}.adm-person-stats span{font-size:10px;color:var(--mut)}.adm-person-stats b{display:block;font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums}
+.adm-person-actions{display:flex;gap:5px;flex-wrap:wrap}.adm-person-actions button{font-size:10px;min-height:29px;padding:4px 7px;border-radius:8px}
+.adm-methods{display:flex;gap:7px;flex-wrap:wrap}.adm-method{display:flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:99px;padding:6px 9px;font-size:11px;color:var(--mut)}.adm-method b{color:var(--ink)}
+.adm-empty{color:var(--mut);font-size:12px;padding:10px 0}
+@media(max-width:560px){.adm-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.adm-team{grid-template-columns:1fr}.adm-hero{padding:19px}.adm-panel{padding:13px}}
 
 /* Janelas */
 dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);width:min(92vw,440px);padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
@@ -661,10 +689,30 @@ function render() {
   $('#brandMenuRole').textContent = admin ? 'Modo gestor ativo' : 'Modo leiturista';
   $('#brandAdmDot').hidden = !admin;
   $('#adbTxt').textContent = admin ? 'Sair do modo gestor' : 'Modo gestor';
-  $('#adm').innerHTML = admin ? `<div class="adm"><b>Painel do gestor</b>
-    <div class="r"><button class="b1" onclick="openC()">+ Condomínio</button><button onclick="di.showModal()">Importar arquivo / lote</button><button id="syncBtn" class="b1${syncing ? ' syncing' : ''}" onclick="syncApi(true)"${syncing ? ' disabled aria-busy="true"' : ''}>${syncing ? '<span class="spin" aria-hidden="true"></span>Sincronizando...' : 'Sincronizar API'}</button><button onclick="setApiKey()">Chave da API</button>${S.condos.some(needsFix) ? `<button class="b1" onclick="fixC()">Corrigir ${S.condos.filter(needsFix).length} cadastros</button>` : ''}</div>
-    <div style="margin-top:10px"><b>Leituristas (${S.leituristas.length})</b> <button onclick="addL()">+ Adicionar</button>
-    ${S.leituristas.map(l => `<div class="l"><span class="sp">${esc(l.nome)} <small class="mt">${l.hash ? '· código criado' : '· sem código'}</small></span><button onclick="resetK('${l.id}')">Redefinir código</button><button onclick="renL('${l.id}')">Renomear</button><button class="dg" onclick="delL('${l.id}')">Remover</button></div>`).join('')}</div></div>` : '';
+  renderAdminPanel();
+}
+function renderAdminPanel() {
+  if (!admin) { $('#adm').innerHTML = ''; return; }
+  const all = S.condos || [], total = all.length;
+  const count = st => all.filter(c => (c.status || 'livre') === st).length;
+  const livre = count('livre'), rota = count('rota'), ok = count('ok');
+  const pct = total ? Math.round(ok / total * 100) : 0;
+  const team = (S.leituristas || []).map(l => {
+    const mine = all.filter(c => c.por === l.id);
+    return { ...l, total: mine.length, done: mine.filter(c => c.status === 'ok').length, active: mine.filter(c => c.status === 'rota').length };
+  });
+  const methods = {};
+  all.forEach(c => String(c.metodo || 'Não informado').split(/[\/-]/).map(x => x.trim()).filter(Boolean).forEach(x => methods[x.toUpperCase()] = (methods[x.toUpperCase()] || 0) + 1));
+  const methodHtml = Object.entries(methods).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([m, n]) => `<span class="adm-method">${esc(m)} <b>${n}</b></span>`).join('') || '<div class="adm-empty">Sem métodos cadastrados.</div>';
+  const teamHtml = team.length ? team.map(l => `<div class="adm-person"><div class="adm-person-top"><div class="adm-avatar">${esc((l.nome || '?').trim().slice(0, 1).toUpperCase())}</div><div style="min-width:0"><div class="adm-person-name">${esc(l.nome)}</div><div class="adm-person-sub">${l.hash ? 'Acesso configurado' : 'Acesso pendente'}</div></div></div><div class="adm-person-stats"><span><b>${l.total}</b>atribuídos</span><span><b>${l.active}</b>em rota</span><span><b>${l.done}</b>concluídos</span></div><div class="adm-person-actions"><button onclick="resetK('${l.id}')">Redefinir código</button><button onclick="renL('${l.id}')">Renomear</button><button class="dg" onclick="delL('${l.id}')">Remover</button></div></div>`).join('') : '<div class="adm-empty">Nenhum leiturista cadastrado. Adicione alguém para distribuir as rotas.</div>';
+  const syncBtn = `<button id="syncBtn" class="b1${syncing ? ' syncing' : ''}" onclick="syncApi(true)"${syncing ? ' disabled aria-busy="true"' : ''}>${syncing ? '<span class="spin" aria-hidden="true"></span>Sincronizando...' : '<span>↻</span>Sincronizar API'}</button>`;
+  $('#adm').innerHTML = `<section class="adm">
+    <div class="adm-hero"><div class="adm-kicker">Techmetria · gestão operacional</div><h2>Central de operações</h2><p>Visão geral da equipe e acompanhamento das rotas de leitura. Reinício automático todo dia 01.</p><div class="adm-live">Painel do gestor ativo</div></div>
+    <div class="adm-kpis"><div class="adm-kpi"><small>Condomínios na base</small><strong>${total}</strong><em>Cadastros totais</em></div><div class="adm-kpi"><small>Disponíveis</small><strong>${livre}</strong><em>Aguardando leiturista</em></div><div class="adm-kpi"><small>Em andamento</small><strong>${rota}</strong><em>Rotas em execução</em></div><div class="adm-kpi"><small>Concluídos</small><strong>${ok}</strong><em>${pct}% da base finalizada</em><div class="adm-progress"><span style="width:${pct}%"></span></div></div></div>
+    <div class="adm-panel"><div class="adm-panel-head"><b>Ações rápidas</b><small>Operação e cadastros</small></div><div class="adm-actions"><button class="b1" onclick="openC()"><span>＋</span>Adicionar condomínio</button><button onclick="di.showModal()"><span>⇧</span>Importar arquivo / lote</button>${syncBtn}<button onclick="setApiKey()"><span>⌁</span>Chave da API</button>${all.some(needsFix) ? `<button class="adm-wide" onclick="fixC()"><span>✦</span>Corrigir ${all.filter(needsFix).length} cadastros</button>` : ''}</div></div>
+    <div class="adm-panel"><div class="adm-panel-head"><b>Equipe de leitura</b><button onclick="addL()">＋ Adicionar</button></div><div class="adm-team">${teamHtml}</div></div>
+    <div class="adm-panel"><div class="adm-panel-head"><b>Métodos cadastrados</b><small>Distribuição na base</small></div><div class="adm-methods">${methodHtml}</div></div>
+  </section>`;
 }
 $('#fdb').onclick = () => { drawDays(); dd.showModal(); };
 $('#ft').onchange = e => { F.tipo = e.target.value; render(); };

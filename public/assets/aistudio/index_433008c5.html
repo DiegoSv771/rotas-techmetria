@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Techmetria · Rotas de Leitura</title>
+<meta name="theme-color" content="#0e3b27">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rotas Techmetria">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{
+  --g:#15803d;--gt:#15803d;--bg:#f1f5f9;--card:#ffffff;--ink:#0f172a;--mut:#526072;--line:#d5dde7;--line2:#e6ebf1;
+  --am:#b45309;--amb:#d97706;--hdr:#0e3b27;--hdr-line:#14543a;--chip:#e7edf3;--brand:#0e3b27;
+  --water:#1d6fd1;--water-t:#1558a8;--gas:#ea580c;--gas-t:#c2410c;--energy:#eab308;--energy-t:#8a6100;
+  --noteb:#fffbeb;--notel:#fde68a;--notet:#78531a;
+  --shadow:0 1px 2px rgba(15,23,42,.07),0 2px 6px rgba(15,23,42,.04)
+}
+:root[data-theme="dark"]{
+  --g:#16a34a;--gt:#4ade80;--bg:#0b1118;--card:#141d28;--ink:#eef2f7;--mut:#9aa8ba;--line:#26354a;--line2:#1e2a3a;
+  --am:#f59e0b;--amb:#f59e0b;--hdr:#0a1f16;--hdr-line:#17402d;--chip:#1c2735;--brand:#1f6b48;
+  --water-t:#6cb3ff;--gas-t:#fb923c;--energy-t:#facc15;
+  --noteb:#241d0a;--notel:#4d3c12;--notet:#e9c46a;--shadow:0 1px 2px rgba(0,0,0,.4)
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:56px;-webkit-font-smoothing:antialiased}
+:focus-visible{outline:2px solid var(--gt);outline-offset:2px}
+header :focus-visible{outline-color:#fff}
+
+/* Cabeçalho */
+header{background:var(--hdr);color:#fff;border-bottom:1px solid var(--hdr-line);padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:10;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+header img{box-shadow:0 0 0 1px rgba(255,255,255,.18)}
+header h1{font-size:16px;margin:0;line-height:1.15;font-weight:700;letter-spacing:-.01em}
+header small{opacity:.75;font-size:11.5px;display:block;font-weight:400;letter-spacing:0;margin-top:1px}
+.sp{flex:1}
+select,input,textarea,button{font:inherit;color:inherit}
+select,input,textarea{background-color:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--g);box-shadow:0 0 0 3px color-mix(in srgb,var(--g) 25%,transparent)}
+select,#fdb{appearance:none;-webkit-appearance:none;padding-right:32px;background-repeat:no-repeat;background-position:right 10px center;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
+header select{width:auto;max-width:150px;background-color:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.22);padding:7px 28px 7px 10px;font-size:13px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
+header select option{color:#0f172a;background:#fff}
+header button{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.22);padding:7px 12px;font-size:13px;min-height:0}
+header select:focus{border-color:#fff;box-shadow:none}
+
+/* Botões */
+button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 14px;min-height:40px;cursor:pointer;font-weight:600;font-size:14px;transition:background .15s,border-color .15s,transform .05s}
+button:active{transform:scale(.98)}
+@media(hover:hover){button:hover{border-color:color-mix(in srgb,var(--ink) 30%,var(--line))}header button:hover{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.4)}button.b1:hover{background:color-mix(in srgb,var(--g) 88%,#000)}}
+button.b1{background:var(--g);border-color:var(--g);color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.18)}
+button.btn-grow{flex:1 1 60%}
+button.btn-sub{flex:0 1 auto;background:transparent;color:var(--mut)}
+button.dg{color:#dc2626;border-color:color-mix(in srgb,#dc2626 40%,var(--line))}
+:root[data-theme="dark"] button.dg{color:#f87171}
+
+main{max-width:900px;margin:0 auto;padding:14px 12px}
+.dot{width:10px;height:10px;border-radius:50%;background:#ef4444;display:inline-block;box-shadow:0 0 0 3px rgba(239,68,68,.25)}
+.dot.on{background:#4ade80;box-shadow:0 0 0 3px rgba(74,222,128,.28)}
+
+/* Busca e filtros */
+.search-bar{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.search-bar input{flex:1;padding:11px 12px 11px 40px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:13px center;box-shadow:var(--shadow)}
+.filter-toggle{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;min-height:44px;box-shadow:var(--shadow)}
+.filter-toggle.active{border-color:var(--g);color:var(--gt)}
+.badge-cnt{background:var(--g);color:#fff;border-radius:99px;padding:1px 7px;font-size:11px;font-weight:700}
+
+.type-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 1px 4px;margin-bottom:12px;scrollbar-width:none}
+.type-chips::-webkit-scrollbar{display:none}
+.chip{white-space:nowrap;border-radius:99px;padding:7px 14px;min-height:36px;font-size:13.5px;display:inline-flex;align-items:center;gap:7px;background:var(--card);border-color:var(--line)}
+.chip[data-tipo="agua"]{--u:var(--water)}.chip[data-tipo="gas"]{--u:var(--gas)}.chip[data-tipo="energia"]{--u:var(--energy)}
+.chip[data-tipo]:not([data-tipo="todos"])::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--u)}
+.chip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+
+.filter-drawer{display:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;box-shadow:var(--shadow)}
+.filter-drawer.open{display:block}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+
+/* Indicadores */
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.seg button{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:12px 10px 9px;min-height:0;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);overflow:hidden;--tone:var(--ink)}
+.seg button::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--tone)}
+.seg button:nth-child(2){--tone:#64748b}.seg button:nth-child(3){--tone:var(--amb)}.seg button:nth-child(4){--tone:var(--g)}
+.seg b{font-size:23px;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.seg span{font-size:11.5px;font-weight:500;color:var(--mut);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seg button.on{border-color:var(--tone);box-shadow:0 0 0 1px var(--tone);background:color-mix(in srgb,var(--tone) 8%,var(--card))}
+.seg button.on span{color:var(--ink);font-weight:700}
+
+/* Cartões */
+.c{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px 12px 16px;margin-bottom:10px;display:grid;grid-template-columns:48px minmax(0,1fr);gap:2px 12px;box-shadow:var(--shadow);overflow:hidden}
+.c::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--line)}
+.c.rota::before{background:var(--amb)}.c.ok::before{background:var(--g)}
+.dia{grid-row:span 2;align-self:start;height:52px;background:var(--chip);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:700;font-size:20px;line-height:1;font-variant-numeric:tabular-nums}
+.dia::before{content:"dia";font-size:10px;font-weight:600;color:var(--mut);line-height:1}
+.c.rota .dia{background:color-mix(in srgb,var(--amb) 14%,var(--card));border-color:color-mix(in srgb,var(--amb) 45%,var(--line))}
+.c.ok .dia{background:color-mix(in srgb,var(--g) 12%,var(--card));border-color:color-mix(in srgb,var(--g) 40%,var(--line))}
+.nm{font-weight:700;font-size:15.5px;line-height:1.3;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.mt{color:var(--mut);font-size:13px;margin-top:2px}
+.tag{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:2px 7px;margin:0 4px 0 0;border:1px solid var(--line);background:var(--chip);color:var(--mut)}
+.tag.m-visual{background:#eef2f6;border-color:#d5dde7;color:#475569}
+.tag.m-telemetria{background:#dbeafe;border-color:#bfdbfe;color:#1d4ed8}
+.tag.m-temetra,.tag.m-techtra{background:#f3e8ff;border-color:#e4ccfb;color:#7e22ce}
+.tag.m-iot{background:#e0f2fe;border-color:#bae6fd;color:#0369a1}
+:root[data-theme="dark"] .tag.m-visual{background:rgba(148,163,184,.14);border-color:rgba(148,163,184,.3);color:#b6c2d1}
+:root[data-theme="dark"] .tag.m-telemetria{background:rgba(59,130,246,.16);border-color:rgba(96,165,250,.35);color:#7db3ff}
+:root[data-theme="dark"] .tag.m-temetra,:root[data-theme="dark"] .tag.m-techtra{background:rgba(168,85,247,.16);border-color:rgba(192,132,252,.35);color:#d0a2ff}
+:root[data-theme="dark"] .tag.m-iot{background:rgba(14,165,233,.16);border-color:rgba(56,189,248,.35);color:#5cc8f8}
+.tp{order:1;display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;border-radius:99px;padding:2px 9px 2px 7px;margin:0;color:var(--ut);background:color-mix(in srgb,var(--u) 13%,var(--card));border:1px solid color-mix(in srgb,var(--u) 38%,transparent)}
+.tp::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--u)}
+.tp.agua{--u:var(--water);--ut:var(--water-t)}.tp.gas{--u:var(--gas);--ut:var(--gas-t)}.tp.energia{--u:var(--energy);--ut:var(--energy-t)}
+.ob{font-size:13px;background:var(--noteb);border:1px solid var(--notel);border-radius:8px;padding:7px 10px;margin-top:8px;color:var(--notet)}
+.st{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--mut)}
+.st::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}
+.st.livre::before{background:transparent;border:2px solid currentColor}
+.st.rota{color:var(--am)}.st.ok{color:var(--gt)}
+.ac{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;padding-top:10px;border-top:1px solid var(--line2)}
+
+.ord{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--mut)}
+.ord select{width:auto;padding:7px 28px 7px 10px}
+.zap{width:100%;margin-bottom:12px;background:#15803d;border-color:#15803d;color:#fff}
+
+/* Gestor */
+.adm{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--g);border-radius:14px;padding:14px;margin-bottom:14px;box-shadow:var(--shadow)}
+.adm>b{font-size:16px}
+.adm .r{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.l{display:flex;gap:8px;align-items:center;margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line2);flex-wrap:wrap}
+.l button{min-height:34px;padding:5px 10px;font-size:13px}
+
+
+/* Painel gestor — central de operações */
+.adm{border:0;border-radius:20px;padding:0;background:transparent;box-shadow:none;overflow:visible}
+.adm-hero{position:relative;overflow:hidden;padding:22px;border-radius:20px;color:#fff;background:linear-gradient(125deg,#073b2a 0%,#0d6542 58%,#15945b 100%);box-shadow:0 12px 30px rgba(8,75,48,.18);margin-bottom:14px}
+.adm-hero:after{content:"";position:absolute;width:210px;height:210px;border:1px solid rgba(255,255,255,.12);border-radius:50%;right:-65px;top:-105px;box-shadow:0 0 0 24px rgba(255,255,255,.035),0 0 0 50px rgba(255,255,255,.025)}
+.adm-kicker{font-size:11px;letter-spacing:.13em;text-transform:uppercase;font-weight:800;opacity:.72}
+.adm-hero h2{font-size:clamp(22px,4vw,30px);letter-spacing:-.04em;margin:5px 0 3px;line-height:1.1}
+.adm-hero p{font-size:13px;opacity:.8;margin:0;max-width:440px}
+.adm-live{display:inline-flex;align-items:center;gap:7px;margin-top:15px;padding:6px 10px;border-radius:99px;background:rgba(255,255,255,.12);font-size:11px;font-weight:700}
+.adm-live:before{content:"";width:7px;height:7px;border-radius:50%;background:#86efac;box-shadow:0 0 0 3px rgba(134,239,172,.18)}
+.adm-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:14px}
+.adm-kpi{min-width:0;padding:13px;border:1px solid var(--line);border-radius:15px;background:var(--card);box-shadow:var(--shadow)}
+.adm-kpi small{display:block;color:var(--mut);font-size:11px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adm-kpi strong{display:block;font-size:clamp(21px,4vw,27px);line-height:1.2;letter-spacing:-.04em;margin-top:5px;font-variant-numeric:tabular-nums}
+.adm-kpi em{display:block;font-style:normal;color:var(--mut);font-size:10px;margin-top:3px}
+.adm-progress{height:6px;background:var(--line2);border-radius:99px;overflow:hidden;margin-top:9px}.adm-progress span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#16a34a,#4ade80)}
+.adm-panel{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:15px;margin-bottom:12px;box-shadow:var(--shadow)}
+.adm-panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:11px}
+.adm-panel-head b{font-size:14px;letter-spacing:-.01em}.adm-panel-head small{color:var(--mut);font-size:11px}
+.adm-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.adm-actions button{min-height:44px;text-align:left;display:flex;align-items:center;gap:9px;padding:10px 12px;font-size:12px}
+.adm-actions button span{font-size:17px;width:23px;text-align:center}
+.adm-actions .adm-wide{grid-column:1/-1}
+.adm-team{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.adm-person{border:1px solid var(--line2);border-radius:13px;padding:11px;min-width:0;background:color-mix(in srgb,var(--bg) 42%,var(--card))}
+.adm-person-top{display:flex;align-items:center;gap:8px;min-width:0}
+.adm-avatar{width:34px;height:34px;flex:0 0 34px;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--g) 13%,var(--card));color:var(--gt);font-size:13px;font-weight:800}
+.adm-person-name{font-size:12px;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.adm-person-sub{font-size:10px;color:var(--mut);margin-top:1px}
+.adm-person-stats{display:flex;gap:12px;margin:10px 0 9px}.adm-person-stats span{font-size:10px;color:var(--mut)}.adm-person-stats b{display:block;font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums}
+.adm-person-actions{display:flex;gap:5px;flex-wrap:wrap}.adm-person-actions button{font-size:10px;min-height:29px;padding:4px 7px;border-radius:8px}
+.adm-methods{display:flex;gap:7px;flex-wrap:wrap}.adm-method{display:flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:99px;padding:6px 9px;font-size:11px;color:var(--mut)}.adm-method b{color:var(--ink)}
+.adm-empty{color:var(--mut);font-size:12px;padding:10px 0}
+@media(max-width:560px){.adm-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.adm-team{grid-template-columns:1fr}.adm-hero{padding:19px}.adm-panel{padding:13px}}
+
+/* Janelas */
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);width:min(92vw,440px);padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(8,15,24,.55);backdrop-filter:blur(3px)}
+dialog h3{font-size:18px;letter-spacing:-.01em}
+dialog label{display:block;margin:12px 0 4px;font-size:13px;font-weight:600;color:var(--mut)}
+#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(8px);background:var(--hdr);color:#fff;border:1px solid var(--hdr-line);padding:10px 18px;border-radius:99px;opacity:0;transition:.2s;pointer-events:none;z-index:20;max-width:90vw;font-size:13.5px;font-weight:500;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+#toast.on{opacity:1;transform:translateX(-50%)}
+.emp{text-align:center;color:var(--mut);padding:36px 16px;border:1.5px dashed var(--line);border-radius:14px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:12px 0}
+.days button{padding:10px 0;min-height:42px;text-align:center;font-variant-numeric:tabular-nums}
+.days button.on{background:var(--g);color:#fff;border-color:var(--g)}
+#fdb{text-align:left;width:100%;font-weight:500}
+.ck{display:flex;gap:14px;flex-wrap:wrap}.ck label{display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);font-weight:500}.ck input{width:auto}
+@media(max-width:380px){.seg button{padding:11px 8px 8px}.seg b{font-size:20px}header h1{font-size:15px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+<img src="icon-192.png" width="34" height="34" alt="Techmetria" style="border-radius:8px">
+<div><h1>Techmetria<small>Rotas de Leitura</small></h1></div>
+<span class="sp"></span>
+<span class="dot" id="dot" title="Sincronização em tempo real"></span>
+<select id="me" aria-label="Meu nome"></select>
+<div style="flex-basis:100%;display:flex;justify-content:space-between;align-items:center">
+<button type="button" id="themeBtn" aria-label="Alternar tema" title="Alternar modo claro/escuro" style="font-size:18px;line-height:1;min-width:44px;min-height:38px">🌙</button>
+<button type="button" id="adb">Gestor</button>
+</div>
+</header>
+<main>
+<div id="adm"></div>
+
+<div class="search-bar">
+  <input id="fq" placeholder="Buscar condomínio ou bairro" aria-label="Buscar">
+  <button type="button" class="filter-toggle" id="ftoggle" aria-expanded="false">
+    Filtros <span class="badge-cnt" id="fbadge" style="display:none">0</span>
+  </button>
+</div>
+
+<div class="type-chips" id="chips" role="group" aria-label="Tipo de leitura">
+  <button type="button" class="chip on" data-tipo="todos">Todos</button>
+  <button type="button" class="chip" data-tipo="agua">Água</button>
+  <button type="button" class="chip" data-tipo="gas">Gás</button>
+  <button type="button" class="chip" data-tipo="energia">Energia</button>
+</div>
+
+<div class="filter-drawer" id="fdrawer">
+  <div class="f">
+    <button type="button" id="fdb" aria-label="Dias"></button>
+    <select id="ft" aria-label="Tipo de leitura"></select>
+    <select id="fm" aria-label="Método"></select>
+    <select id="fg" aria-label="Grupo"></select>
+  </div>
+</div>
+
+<div class="seg" id="seg"></div>
+<div id="zap"></div>
+<div id="list"></div>
+</main>
+
+<dialog id="dc"><form id="fc">
+<h3 id="dct" style="margin:0 0 6px">Condomínio</h3>
+<label>Dia da leitura (1 a 31)</label><input id="c_dia" type="number" min="1" max="31" required>
+<label>Condomínio</label><input id="c_nome" required>
+<label>Método (VISUAL, TELEMETRIA, TECHTRA, TEMETRA, IOT ou combinações)</label><input id="c_met" required>
+<label>Bairro / cidade</label><input id="c_bai" required>
+<label>Tipo de leitura</label><div class="ck"><label><input type="checkbox" class="c_tp" value="agua"> Água</label><label><input type="checkbox" class="c_tp" value="gas"> Gás</label><label><input type="checkbox" class="c_tp" value="energia"> Energia</label></div>
+<label>Observações</label><textarea id="c_obs" rows="3"></textarea>
+<div class="r" style="display:flex;gap:6px;margin-top:12px"><button class="b1">Salvar</button><button type="button" onclick="dc.close()">Cancelar</button></div>
+</form></dialog>
+
+<dialog id="di"><form id="fi">
+<h3 style="margin:0 0 6px">Importar condomínios em lote</h3>
+<label>Arquivo (CSV, TXT, XLSX ou XLS)</label><input type="file" id="i_file" accept=".csv,.txt,.xlsx,.xls">
+<p class="mt">O arquivo é carregado abaixo para você conferir. Colunas, separadas por ponto e vírgula ou tab:<br><b>dia;condomínio;tipo;método;bairro;observações</b><br>Tipo: Água, Gás ou Energia (pode juntar com /). A ordem antiga (método e bairro antes do tipo) também é aceita.</p>
+<textarea id="i_txt" rows="10" placeholder="05;Edf. Exemplo;TELEMETRIA;Boa Viagem;Falar com o síndico" required></textarea>
+<label style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="i_sub" style="width:auto"> Substituir todos os condomínios atuais</label>
+<div style="display:flex;gap:6px;margin-top:12px"><button class="b1">Importar</button><button type="button" onclick="di.close()">Cancelar</button></div>
+</form></dialog>
+<dialog id="dd"><h3 style="margin:0">Escolha os dias</h3><p class="mt">Toque para marcar um ou mais dias (ex.: 11 e 12).</p><div class="days" id="dgr"></div>
+<div style="display:flex;gap:6px"><button class="b1" type="button" onclick="dd.close()">Pronto</button><button type="button" onclick="F.dias=[];drawDays();render()">Todos os dias</button></div></dialog>
+<dialog id="dk"><form id="fk">
+<h3 id="dkt" style="margin:0 0 6px"></h3><p class="mt" id="dkp"></p>
+<label>Código</label><input id="k1" type="password" autocomplete="off" required>
+<div id="k2w"><label>Repita o código</label><input id="k2" type="password" autocomplete="off"></div>
+<p id="kerr" style="color:#ef4444;font-size:13px;margin:6px 0 0"></p>
+<div style="display:flex;gap:6px;margin-top:12px"><button class="b1">Confirmar</button><button type="button" onclick="dk.close()">Cancelar</button></div>
+</form></dialog>
+<div id="toast"></div>
+
+<script>
+/* ====== CONFIGURAÇÃO: cole aqui seus dados do Supabase ====== */
+const SUPABASE_URL = 'https://ibziisqxeyybkufqaazn.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imliemlpc3F4ZXl5Ymt1ZnFhYXpuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MjkwMjMsImV4cCI6MjExMzAwNTAyM30.CN6bUjhSYS7ywum7Nll3j2gR10NW1j1qxtLitP24Cvo';
+const ADMIN_PIN = '4817'; // troque pelo seu PIN
+/* ============================================================ */
+
+const T = 'techmetria_rotas_state', ID = 'principal';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+let S = { leituristas: Array.from({length:10}, (_, i) => ({id:'l'+(i+1), nome:'Leiturista '+(i+1)})), condos: [] };
+let me = localStorage.getItem('tm_me') || '', key = localStorage.getItem('tm_key') || '', loaded = false, fails = 0, lock = 0;
+let admin = sessionStorage.getItem('tm_adm') === '1';
+let F = { dias: [pad(new Date().getDate())], tipo: 'todos', st: 'todos', met: 'todos', grp: 'todos', bai: 'todos', q: '' };
+let editId = null;
+
+/* ---------- Tema (Claro / Escuro) ---------- */
+function applyTheme(mode) {
+  if (mode === 'light' || mode === 'dark') {
+    document.documentElement.setAttribute('data-theme', mode);
+    localStorage.setItem('tm_theme', mode);
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+    localStorage.removeItem('tm_theme');
+  }
+  const isLight = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() === '#f1f5f9';
+  $('#themeBtn').textContent = isLight ? '🌙' : '☀️';
+  $('#themeBtn').setAttribute('aria-label', isLight ? 'Mudar para modo escuro' : 'Mudar para modo claro');
+}
+$('#themeBtn').onclick = () => {
+  const cur = localStorage.getItem('tm_theme');
+  const isLight = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() === '#f1f5f9';
+  applyTheme(isLight ? 'dark' : 'light');
+};
+applyTheme(localStorage.getItem('tm_theme'));
+
+/* ---------- Gaveta de filtros ---------- */
+$('#ftoggle').onclick = () => {
+  const open = $('#fdrawer').classList.toggle('open');
+  $('#ftoggle').classList.toggle('active', open);
+  $('#ftoggle').setAttribute('aria-expanded', open ? 'true' : 'false');
+};
+
+const norm = m => (m || '').toUpperCase().replace(/TECTRA/g, 'TECHTRA');
+const isVis = c => norm(c.metodo).includes('VISUAL');
+const isApar = c => /TELEMETRIA|TECHTRA|TEMETRA|IOT/.test(norm(c.metodo));
+const METS = ['TELEMETRIA', 'TECHTRA', 'TEMETRA', 'IOT'];
+const GN = { local: 'Rota Local', sul: 'Sul / Jaboatão', out: 'Outras Cidades' };
+const SUL = ['boa viagem','pina','piedade','candeias','barra de jangada','jaboat','marcos freire','sucupira','zumbi','setúbal','setubal','imbiribeira'];
+const OUT = ['são lourenço','sao lourenço','sao lourenco','paiva','gravat','caruaru','porto de galinhas','muro alto','carneiros','vitória','vitoria'];
+const grupo = c => { if (strip(c.nome).includes('torre do capibaribe')) return 'local'; const b = (c.bairro || '').toLowerCase(); return SUL.some(k => b.includes(k)) ? 'sul' : OUT.some(k => b.includes(k)) ? 'out' : 'local'; };
+const TPN = { agua: 'Água', gas: 'Gás', energia: 'Energia' };
+const strip = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const tiposOf = c => c.tipos || [];
+const parseTipos = s => { const t = strip(s), r = []; if (/agua/.test(t)) r.push('agua'); if (/gas/.test(t)) r.push('gas'); if (/energia|luz/.test(t)) r.push('energia'); return r; };
+const isTipoStr = s => { const t = strip(s); return !!t && parseTipos(t).length > 0 && t.replace(/agua|gas|energia|luz|\be\b|[\s\/,+&-]/g, '') === ''; };
+const isMetStr = s => /VISUAL|TELEMETRIA|TECHTRA|TEMETRA|IOT/.test(norm(s));
+const needsFix = c => isTipoStr(c.metodo) && !tiposOf(c).length && isMetStr(c.bairro);
+const nomeL = id => (S.leituristas.find(l => l.id === id) || {}).nome || '—';
+const metClass = m => {
+  const k = strip(m);
+  if (k.includes('telemetria')) return 'm-telemetria';
+  if (k.includes('visual')) return 'm-visual';
+  if (k.includes('temetra')) return 'm-temetra';
+  if (k.includes('techtra')) return 'm-techtra';
+  if (k.includes('iot')) return 'm-iot';
+  return '';
+};
+
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2800); }
+
+/* ---------- Supabase ---------- */
+async function load() {
+  const { data, error } = await sb.from(T).select('payload').eq('id', ID).maybeSingle();
+  if (error) return toast('Erro ao carregar: ' + error.message);
+  if (data && data.payload) S = data.payload;
+  else await sb.from(T).upsert({ id: ID, payload: S });
+  loaded = true; render();
+}
+async function mutate(fn) {
+  try {
+    const { data } = await sb.from(T).select('payload').eq('id', ID).maybeSingle();
+    const p = (data && data.payload) || S;
+    p.leituristas = p.leituristas || []; p.condos = p.condos || [];
+    fn(p);
+    const { error } = await sb.from(T).upsert({ id: ID, payload: p, updated_at: new Date().toISOString() });
+    if (error) throw error;
+    S = p; render(); return true;
+  } catch (e) { toast(e.message || 'Erro ao salvar'); load(); return false; }
+}
+sb.channel('rt-' + ID).on('postgres_changes', { event: '*', schema: 'public', table: T, filter: 'id=eq.' + ID },
+  pl => { if (pl.new && pl.new.payload) { S = pl.new.payload; loaded = true; render(); } })
+  .subscribe(s => $('#dot').classList.toggle('on', s === 'SUBSCRIBED'));
+
+/* ---------- Ordem das visitas (por leiturista e por dia) ---------- */
+const porOrdem = (a, b) => (a.ordem || 999) - (b.ordem || 999) || a.nome.localeCompare(b.nome, 'pt');
+const rotaDe = (lista, por, dia) => lista.filter(c => c.por === por && +c.dia === +dia && (c.status || 'livre') !== 'livre').sort(porOrdem);
+
+/* ---------- Ações dos leituristas ---------- */
+function act(id, a, n) {
+  if (!me && a === 'pegar') return toast('Selecione seu nome no topo');
+  mutate(p => {
+    const c = p.condos.find(x => x.id === id); if (!c) throw new Error('Condomínio não encontrado');
+    const w = p.leituristas.find(l => l.id === me), okMe = !!(w && w.hash && w.hash === key);
+    if (a === 'pegar') {
+      if (!okMe) throw new Error('Entre com o seu código');
+      if ((c.status || 'livre') !== 'livre') throw new Error('Já foi pego por ' + (p.leituristas.find(l => l.id === c.por) || {}).nome);
+      c.ordem = Math.max(0, ...rotaDe(p.condos, me, c.dia).map((x, i) => x.ordem || i + 1)) + 1;
+      c.status = 'rota'; c.por = me;
+    } else {
+      if (!admin && !(okMe && c.por === me)) throw new Error('Só quem pegou a rota pode alterá-la');
+      if (a === 'concluir') c.status = 'ok'; else if (a === 'devolver') { c.status = 'livre'; c.por = null; delete c.ordem; }
+      else if (a === 'ordem') {
+        const r = rotaDe(p.condos, c.por, c.dia).filter(x => x.id !== c.id);
+        r.splice(n - 1, 0, c);
+        r.forEach((x, i) => { x.ordem = i + 1; });
+      }
+    }
+  });
+}
+
+/* ---------- Login por código ---------- */
+async function hsh(code, id) {
+  const s = 'techmetria:' + id + ':' + code;
+  if (window.crypto && crypto.subtle) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+  let h = 5381; for (const ch of s) h = (h * 33 ^ ch.charCodeAt(0)) >>> 0; return 'x' + h;
+}
+function setSession(id, h) { me = id; key = h; if (id) { localStorage.setItem('tm_me', id); localStorage.setItem('tm_key', h); } else { localStorage.removeItem('tm_me'); localStorage.removeItem('tm_key'); } render(); }
+function checkSession() {
+  if (!me || !loaded) return;
+  const l = S.leituristas.find(x => x.id === me);
+  if (!l || !l.hash || l.hash !== key) { me = ''; key = ''; localStorage.removeItem('tm_me'); localStorage.removeItem('tm_key'); }
+}
+function codeDlg(l, create) {
+  return new Promise(res => {
+    dk._create = create; dk._v = null;
+    $('#dkt').textContent = create ? 'Criar seu código' : 'Digite seu código';
+    $('#dkp').textContent = create ? l.nome + ', crie um código de acesso (mínimo 4 caracteres). Só você deve saber: ele protege o seu perfil.' : 'Perfil de ' + l.nome;
+    $('#k1').value = ''; $('#k2').value = ''; $('#kerr').textContent = ''; $('#k2w').style.display = create ? '' : 'none';
+    dk.onclose = () => res(dk._v);
+    dk.showModal();
+  });
+}
+$('#fk').onsubmit = e => {
+  e.preventDefault(); const a = $('#k1').value;
+  if (a.length < 4) return void ($('#kerr').textContent = 'Use pelo menos 4 caracteres');
+  if (dk._create && a !== $('#k2').value) return void ($('#kerr').textContent = 'Os códigos não conferem');
+  dk._v = a; dk.close();
+};
+async function newCode(l) {
+  const v = await codeDlg(l, true); if (!v) return false;
+  const h = await hsh(v, l.id);
+  const ok = await mutate(p => {
+    const x = p.leituristas.find(y => y.id === l.id); if (!x) throw new Error('Leiturista não encontrado');
+    if (x.hash) throw new Error('Este perfil já tem código. Peça ao gestor para redefinir.');
+    x.hash = h;
+  });
+  if (ok) { setSession(l.id, h); toast('Código criado'); }
+  return ok;
+}
+async function askCode(l) {
+  if (Date.now() < lock) { toast('Muitas tentativas. Aguarde ' + Math.ceil((lock - Date.now()) / 1000) + 's'); return false; }
+  const v = await codeDlg(l, false); if (!v) return false;
+  if (await hsh(v, l.id) === l.hash) { fails = 0; setSession(l.id, l.hash); return true; }
+  if (++fails >= 5) { lock = Date.now() + 60000; fails = 0; }
+  toast('Código incorreto'); return false;
+}
+$('#me').onchange = async e => {
+  const id = e.target.value;
+  if (!id) return setSession('', '');
+  if (id === me) return;
+  const l = S.leituristas.find(x => x.id === id);
+  const ok = l && (l.hash ? await askCode(l) : await newCode(l));
+  if (!ok) render();
+};
+function resetK(id) { if (confirm('Redefinir o código de ' + nomeL(id) + '? Ele precisará criar um novo.')) mutate(p => { const l = p.leituristas.find(x => x.id === id); if (l) delete l.hash; }); }
+function drawDays() { $('#dgr').innerHTML = Array.from({ length: 31 }, (_, i) => { const d = pad(i + 1); return `<button type="button" class="${F.dias.includes(d) ? 'on' : ''}" onclick="togDia('${d}')">${i + 1}</button>`; }).join(''); }
+function togDia(d) { F.dias = F.dias.includes(d) ? F.dias.filter(x => x !== d) : F.dias.concat(d).sort(); drawDays(); render(); }
+
+/* ---------- Gestor ---------- */
+function toggleAdmin() {
+  if (admin) { admin = false; sessionStorage.removeItem('tm_adm'); return render(); }
+  if (prompt('PIN do gestor:') === ADMIN_PIN) { admin = true; sessionStorage.setItem('tm_adm', '1'); render(); syncApi(); }
+  else toast('PIN incorreto');
+}
+$('#adb').onclick = toggleAdmin;
+function addL() { const n = (prompt('Nome do novo leiturista:') || '').trim(); if (n) mutate(p => p.leituristas.push({ id: uid(), nome: n })); }
+function renL(id) { const n = (prompt('Novo nome:', nomeL(id)) || '').trim(); if (n) mutate(p => { p.leituristas.find(l => l.id === id).nome = n; }); }
+function delL(id) {
+  if (!confirm('Remover ' + nomeL(id) + '? As rotas dele voltam para Disponíveis.')) return;
+  mutate(p => { p.leituristas = p.leituristas.filter(l => l.id !== id); p.condos.forEach(c => { if (c.por === id && c.status !== 'ok') { c.status = 'livre'; c.por = null; } }); });
+}
+function fixC() {
+  const n = S.condos.filter(needsFix).length;
+  if (!n || !confirm('Corrigir ' + n + ' cadastros importados com as colunas trocadas (tipo, método e bairro)?')) return;
+  mutate(p => p.condos.forEach(c => {
+    if (!needsFix(c)) return;
+    const pt = (c.obs || '').split(';').map(x => x.trim()).filter(Boolean);
+    c.tipos = parseTipos(c.metodo); c.metodo = c.bairro; c.bairro = pt[0] || ''; c.obs = pt.slice(1).join('; ');
+  }));
+  toast('Cadastros corrigidos');
+}
+function resetMes() { if (confirm('Reiniciar o mês? Todos os condomínios voltam para Disponíveis.')) mutate(p => p.condos.forEach(c => { c.status = 'livre'; c.por = null; delete c.ordem; })); }
+function delC(id) { const c = S.condos.find(x => x.id === id); if (c && confirm('Excluir ' + c.nome + '?')) mutate(p => { p.condos = p.condos.filter(x => x.id !== id); }); }
+function openC(id) {
+  editId = id || null; const c = S.condos.find(x => x.id === id) || {};
+  $('#c_dia').value = c.dia || (F.dias.length === 1 && +F.dias[0]) || '';
+  document.querySelectorAll('.c_tp').forEach(x => x.checked = tiposOf(c).includes(x.value)); $('#c_nome').value = c.nome || ''; $('#c_met').value = c.metodo || 'VISUAL';
+  $('#c_bai').value = c.bairro || ''; $('#c_obs').value = c.obs || ''; dc.showModal();
+}
+$('#fc').onsubmit = e => {
+  e.preventDefault();
+  const v = { dia: Math.min(31, Math.max(1, +$('#c_dia').value)), nome: $('#c_nome').value.trim(), metodo: $('#c_met').value.trim(), bairro: $('#c_bai').value.trim(), tipos: [...document.querySelectorAll('.c_tp:checked')].map(x => x.value), obs: $('#c_obs').value.trim() };
+  mutate(p => { if (editId) Object.assign(p.condos.find(x => x.id === editId), v); else p.condos.push({ id: uid(), status: 'livre', por: null, ...v }); });
+  dc.close();
+};
+$('#fi').onsubmit = e => {
+  e.preventDefault();
+  const rows = $('#i_txt').value.split('\n').map(l => l.split(/;|\t/).map(s => s.trim())).filter(r => r.length >= 4 && +r[0] >= 1 && +r[0] <= 31);
+  if (!rows.length) return toast('Nenhuma linha válida encontrada');
+  const novos = rows.map(r => {
+    let tp = [], met, bai, ob;
+    if (isTipoStr(r[2]) && isMetStr(r[3])) { tp = parseTipos(r[2]); met = r[3]; bai = r[4] || ''; ob = r.slice(5); }
+    else { met = r[2]; bai = r[3]; const t5 = !!r[4] && isTipoStr(r[4]); if (t5) tp = parseTipos(r[4]); ob = r.slice(t5 ? 5 : 4); }
+    return { id: uid(), status: 'livre', por: null, dia: +r[0], nome: r[1], metodo: met, bairro: bai, tipos: tp, obs: ob.filter(Boolean).join('; ') };
+  });
+  const sub = $('#i_sub').checked;
+  if (sub && !confirm('Isso apaga os ' + S.condos.length + ' condomínios atuais. Continuar?')) return;
+  mutate(p => { p.condos = sub ? novos : p.condos.concat(novos); });
+  di.close(); $('#i_txt').value = ''; toast(novos.length + ' condomínios importados');
+};
+
+$('#i_file').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    let rows;
+    if (/\.xlsx?$/i.test(f.name)) {
+      if (typeof XLSX === 'undefined') throw new Error('x');
+      const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+      rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: '' });
+    } else {
+      const buf = await f.arrayBuffer(); let t;
+      try { t = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (_) { t = new TextDecoder('windows-1252').decode(buf); }
+      const d = /;|\t/.test(t) ? /;|\t/ : /,/;
+      rows = t.split(/\r?\n/).map(l => l.split(d));
+    }
+    $('#i_txt').value = rows.map(r => r.map(c => String(c).replace(/;/g, ',').trim()).join(';')).filter(l => l.replace(/;/g, '')).join('\n');
+    toast('Arquivo carregado: confira e clique em Importar');
+  } catch (err) { toast('Não consegui ler o arquivo'); }
+  e.target.value = '';
+};
+
+/* ---------- Resumo para o WhatsApp ---------- */
+const doResumo = () => S.condos.filter(c => (c.status || 'livre') !== 'livre' && (!F.dias.length || F.dias.includes(pad(c.dia))) && (admin || c.por === me));
+function enviarZap() {
+  const feitas = doResumo(); if (!feitas.length) return toast('Nenhuma rota para enviar');
+  const dias = [...new Set(feitas.map(c => +c.dia))].sort((a, b) => a - b);
+  let t = '*Rotas de Leitura · Techmetria*';
+  for (const d of dias) {
+    t += '\n\n📅 *Dia ' + pad(d) + '*';
+    const quem = [...new Set(feitas.filter(c => +c.dia === d).map(c => c.por))].sort((a, b) => nomeL(a).localeCompare(nomeL(b), 'pt'));
+    for (const id of quem) {
+      const r = rotaDe(feitas, id, d);
+      t += '\n\n👤 *' + nomeL(id) + '* (' + r.filter(c => c.status === 'ok').length + ' de ' + r.length + ' concluídos)';
+      r.forEach((c, i) => { t += '\n' + (i + 1) + '. ' + (c.status === 'ok' ? '✅' : '⏳') + ' ' + c.nome + (c.bairro ? ' - ' + c.bairro : ''); });
+    }
+    if (admin) { const n = S.condos.filter(c => +c.dia === d && (c.status || 'livre') === 'livre').length; if (n) t += '\n\n⚠️ Ainda sem leiturista: ' + n; }
+  }
+  t += '\n\n✅ concluído  ⏳ em rota';
+  const url = 'https://wa.me/?text=' + encodeURIComponent(t);
+  if (!window.open(url, '_blank')) location.href = url;
+}
+
+/* ---------- Render ---------- */
+function match(c, skipSt) {
+  if (F.dias.length && !F.dias.includes(pad(c.dia))) return false;
+  if (F.tipo !== 'todos' && !tiposOf(c).includes(F.tipo)) return false;
+  if (F.met === 'visual' && !isVis(c)) return false;
+  if (F.met === 'aparelhos' && !isApar(c)) return false;
+  if (METS.includes(F.met) && !norm(c.metodo).includes(F.met)) return false;
+  if (F.grp !== 'todos' && grupo(c) !== F.grp) return false;
+  if (F.bai !== 'todos' && c.bairro !== F.bai) return false;
+  if (F.q && !(c.nome + ' ' + c.bairro).toLowerCase().includes(F.q.toLowerCase())) return false;
+  if (!skipSt && F.st !== 'todos' && (c.status || 'livre') !== F.st) return false;
+  return true;
+}
+function opts(sel, list, val) { sel.innerHTML = list.map(([v, t]) => `<option value="${esc(v)}"${v === val ? ' selected' : ''}>${esc(t)}</option>`).join(''); }
+function card(c) {
+  const st = c.status || 'livre', mine = c.por === me; let b = '';
+  if (st === 'livre') b = `<button class="b1 btn-grow" onclick="act('${c.id}','pegar')">Pegar rota</button>`;
+  else if (st === 'rota' && (mine || admin)) b = `<button class="b1 btn-grow" onclick="act('${c.id}','concluir')">Concluir</button><button class="btn-sub" onclick="act('${c.id}','devolver')">Devolver</button>`;
+  else if (st === 'ok' && (mine || admin)) b = `<button class="btn-sub" onclick="act('${c.id}','devolver')">Reabrir</button>`;
+  const rota = st === 'livre' ? [] : rotaDe(S.condos, c.por, c.dia), pos = rota.findIndex(x => x.id === c.id) + 1;
+  if (pos && rota.length > 1 && (mine || admin)) b = `<label class="ord">Visitar <select onchange="act('${c.id}','ordem',+this.value)">${rota.map((_, i) => `<option value="${i + 1}"${i + 1 === pos ? ' selected' : ''}>${i + 1}º</option>`).join('')}</select></label>` + b;
+  if (admin) b += `<button onclick="openC('${c.id}')">Editar</button><button class="dg" onclick="delC('${c.id}')">Excluir</button>`;
+  const lbl = st === 'livre' ? 'Disponível' : (st === 'rota' ? 'Em rota · ' : 'Concluído · ') + esc(nomeL(c.por)) + (pos ? ' · ' + pos + 'º' : '');
+  const tags = esc(norm(c.metodo)).split(/\s*[\/\-]\s*/).filter(Boolean).map(m => `<span class="tag ${metClass(m)}">${m}</span>`).join('');
+  return `<div class="c ${st}"><div class="dia">${pad(c.dia)}</div>
+  <div><div class="nm">${tiposOf(c).map(t => `<span class="tp ${t}">${TPN[t]}</span>`).join('')}${esc(c.nome)}</div><div class="mt">${esc(c.bairro)} · ${GN[grupo(c)]}</div>
+  <div style="margin-top:5px">${tags}</div>
+  ${c.obs ? `<div class="ob">${esc(c.obs)}</div>` : ''}</div>
+  <div class="ac"><span class="st ${st}">${lbl}</span><span class="sp"></span>${b}</div></div>`;
+}
+
+function renderAdminPanel() {
+  if (!admin) { $('#adm').innerHTML = ''; return; }
+  const all = S.condos || [], total = all.length;
+  const count = st => all.filter(c => (c.status || 'livre') === st).length;
+  const livre = count('livre'), rota = count('rota'), ok = count('ok');
+  const pct = total ? Math.round(ok / total * 100) : 0;
+  const team = (S.leituristas || []).map(l => {
+    const mine = all.filter(c => c.por === l.id);
+    return {...l, total: mine.length, done: mine.filter(c => c.status === 'ok').length, active: mine.filter(c => c.status === 'rota').length};
+  });
+  const methods = {};
+  all.forEach(c => String(c.metodo || 'Não informado').split(/[\/-]/).map(x => x.trim()).filter(Boolean).forEach(x => methods[x.toUpperCase()] = (methods[x.toUpperCase()] || 0) + 1));
+  const methodHtml = Object.entries(methods).sort((a,b) => b[1]-a[1]).slice(0,8).map(([m,n]) => `<span class="adm-method">${esc(m)} <b>${n}</b></span>`).join('') || '<div class="adm-empty">Sem métodos cadastrados.</div>';
+  const teamHtml = team.length ? team.map(l => `<div class="adm-person"><div class="adm-person-top"><div class="adm-avatar">${esc((l.nome || '?').trim().slice(0,1).toUpperCase())}</div><div style="min-width:0"><div class="adm-person-name">${esc(l.nome)}</div><div class="adm-person-sub">${l.hash ? 'Acesso configurado' : 'Acesso pendente'}</div></div></div><div class="adm-person-stats"><span><b>${l.total}</b>atribuídos</span><span><b>${l.active}</b>em rota</span><span><b>${l.done}</b>concluídos</span></div><div class="adm-person-actions"><button onclick="resetK('${l.id}')">Redefinir código</button><button onclick="renL('${l.id}')">Renomear</button><button class="dg" onclick="delL('${l.id}')">Remover</button></div></div>`).join('') : '<div class="adm-empty">Nenhum leiturista cadastrado. Adicione alguém para distribuir as rotas.</div>';
+  $('#adm').innerHTML = `<section class="adm">
+    <div class="adm-hero"><div class="adm-kicker">Techmetria · gestão operacional</div><h2>Central de operações</h2><p>Visão geral da equipe e acompanhamento das rotas de leitura.</p><div class="adm-live">Painel do gestor ativo</div></div>
+    <div class="adm-kpis"><div class="adm-kpi"><small>Condomínios na base</small><strong>${total}</strong><em>Cadastros totais</em></div><div class="adm-kpi"><small>Disponíveis</small><strong>${livre}</strong><em>Aguardando leiturista</em></div><div class="adm-kpi"><small>Em andamento</small><strong>${rota}</strong><em>Rotas em execução</em></div><div class="adm-kpi"><small>Concluídos</small><strong>${ok}</strong><em>${pct}% da base finalizada</em><div class="adm-progress"><span style="width:${pct}%"></span></div></div></div>
+    <div class="adm-panel"><div class="adm-panel-head"><b>Ações rápidas</b><small>Operação e cadastros</small></div><div class="adm-actions"><button class="b1" onclick="openC()"><span>＋</span>Adicionar condomínio</button><button onclick="di.showModal()"><span>⇧</span>Importar arquivo / lote</button><button class="b1" onclick="syncApi(true)"><span>↻</span>Sincronizar API</button><button onclick="setApiKey()"><span>⌁</span>Chave da API</button>${all.some(needsFix) ? `<button onclick="fixC()"><span>✦</span>Corrigir ${all.filter(needsFix).length} cadastros</button>` : ''}<button class="dg adm-wide" onclick="resetMes()"><span>↺</span>Reiniciar mês</button></div></div>
+    <div class="adm-panel"><div class="adm-panel-head"><b>Equipe de leitura</b><button onclick="addL()">＋ Adicionar</button></div><div class="adm-team">${teamHtml}</div></div>
+    <div class="adm-panel"><div class="adm-panel-head"><b>Métodos cadastrados</b><small>Distribuição na base</small></div><div class="adm-methods">${methodHtml}</div></div>
+  </section>`;
+}
+
+function render() {
+  checkSession();
+  opts($('#me'), [['', 'Quem é você?']].concat(S.leituristas.map(l => [l.id, l.nome])), me);
+  $('#fdb').textContent = F.dias.length ? (F.dias.length === 1 ? 'Dia ' : 'Dias ') + F.dias.join(', ') : 'Todos os dias';
+  opts($('#ft'), [['todos', 'Água, Gás e Energia']].concat(Object.entries(TPN)), F.tipo);
+  document.querySelectorAll('#chips .chip').forEach(ch => ch.classList.toggle('on', ch.dataset.tipo === F.tipo));
+  opts($('#fm'), [['todos', 'Todos os métodos'], ['visual', 'Só Visual'], ['aparelhos', 'Só Aparelhos']].concat(METS.map(m => [m, m])), F.met);
+  opts($('#fg'), [['todos', 'Todas as rotas']].concat(Object.entries(GN).filter(([k]) => k !== 'out')), F.grp);
+
+  const activeFilters = (F.dias.length ? 1 : 0) + (F.met !== 'todos' ? 1 : 0) + (F.grp !== 'todos' ? 1 : 0) + (F.bai !== 'todos' ? 1 : 0);
+  const badge = $('#fbadge');
+  badge.textContent = activeFilters;
+  badge.style.display = activeFilters ? '' : 'none';
+
+  const base = S.condos.filter(c => match(c, true)), n = s => base.filter(c => (c.status || 'livre') === s).length;
+  $('#seg').innerHTML = [['todos', 'Todos', base.length], ['livre', 'Disponíveis', n('livre')], ['rota', 'Em Rota', n('rota')], ['ok', 'Concluídos', n('ok')]]
+    .map(([k, t, v]) => `<button class="${F.st === k ? 'on' : ''}" onclick="F.st='${k}';render()"><b>${v}</b><span>${t}</span></button>`).join('');
+  const items = S.condos.filter(c => match(c)).sort((a, b) => a.dia - b.dia || (me ? (b.por === me) - (a.por === me) : 0) || (me && a.por === me ? porOrdem(a, b) : a.nome.localeCompare(b.nome, 'pt')));
+  $('#zap').innerHTML = doResumo().length ? `<button type="button" class="zap" onclick="enviarZap()">📲 ${admin ? 'Enviar rotas da equipe' : 'Enviar minha rota'} no WhatsApp</button>` : '';
+  $('#list').innerHTML = items.length ? items.map(card).join('') : `<div class="emp">${S.condos.length ? 'Nenhum condomínio neste filtro.' : 'Nenhum condomínio cadastrado. Entre como gestor e use “Importar arquivo / lote”.'}</div>`;
+  $('#adb').textContent = admin ? 'Sair do modo gestor' : 'Gestor';
+  renderAdminPanel();
+}
+$('#fdb').onclick = () => { drawDays(); dd.showModal(); };
+$('#ft').onchange = e => { F.tipo = e.target.value; render(); };
+document.querySelectorAll('#chips .chip').forEach(ch => { ch.onclick = () => { F.tipo = ch.dataset.tipo; render(); }; });
+$('#fm').onchange = e => { F.met = e.target.value; render(); };
+$('#fg').onchange = e => { F.grp = e.target.value; render(); };
+$('#fq').oninput = e => { F.q = e.target.value; render(); };
+/* ---------- Sincronização com a API de rotas ---------- */
+const API_BASE = 'https://hub.techmetria.com.br/wp-json/rotas-api/v1/';
+const pick = (o, ...ks) => { for (const k of ks) if (o[k] != null && o[k] !== '') return o[k]; return ''; };
+function setApiKey() {
+  const k = prompt('Cole a chave da API (rk_...). Fica salva só neste aparelho.\nDeixe vazio para remover.', localStorage.getItem('tm_apikey') || '');
+  if (k === null) return;
+  if (k.trim()) { localStorage.setItem('tm_apikey', k.trim()); toast('Chave salva'); syncApi(true); } else { localStorage.removeItem('tm_apikey'); toast('Chave removida'); }
+}
+async function apiLer() {
+  const k = localStorage.getItem('tm_apikey'); if (!k) throw new Error('Configure a chave da API');
+  const itens = [];
+  for (let off = 0; ; off += 500) {
+    const r = await fetch(API_BASE + 'condominios?' + new URLSearchParams({ limit: 500, offset: off, total: 'false' }), { headers: { Authorization: 'Bearer ' + k, 'Content-Type': 'application/json' } });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.message || 'Erro ' + r.status);
+    itens.push(...(j.data || []));
+    if (!j.meta || !j.meta.has_more) return itens;
+  }
+}
+function apiMap(a) {
+  const tp = pick(a, 'tipos', 'tipo', 'servico', 'servicos');
+  return { apiId: String(a.id), dia: +pick(a, 'dia'), nome: String(pick(a, 'nome')).trim(), metodo: String(pick(a, 'metodo')).trim(),
+    bairro: String(pick(a, 'localidade', 'bairro', 'cidade')).trim(), tipos: parseTipos(Array.isArray(tp) ? tp.join(' ') : String(tp)) };
+}
+/* Um cartão por registro da API: nunca duplica. O id sozinho não basta, porque a API pode reaproveitá-lo. */
+function apiMerge(p, lista) {
+  const norm = s => strip(s).replace(/\s+/g, ' ').trim();
+  const nk = c => c.dia + '|' + norm(c.nome), full = c => nk(c) + '|' + (c.tipos || []).join() + '|' + norm(c.metodo);
+  const itens = lista.map(apiMap).filter(m => m.nome && m.dia >= 1 && m.dia <= 31);
+  const ligados = p.condos.filter(c => c.apiId).length;
+  if (!itens.length || itens.length < ligados / 2) throw new Error('A API devolveu poucos registros; nada foi alterado');
+  const livres = new Set(p.condos), par = new Map();
+  const passo = (chaveM, chaveC) => {
+    const idx = new Map();
+    for (const c of livres) { const k = chaveC(c); if (k !== null) { if (!idx.has(k)) idx.set(k, []); idx.get(k).push(c); } }
+    for (const m of itens) {
+      if (par.has(m)) continue;
+      const c = (idx.get(chaveM(m)) || []).find(x => livres.has(x));
+      if (c) { par.set(m, c); livres.delete(c); }
+    }
+  };
+  passo(m => m.apiId + '|' + nk(m), c => c.apiId ? c.apiId + '|' + nk(c) : null);
+  passo(full, full);
+  passo(nk, nk);
+  for (const m of itens) { // nomes com observação no final, vindos de cadastro antigo
+    if (par.has(m)) continue;
+    const c = [...livres].find(x => !x.apiId && +x.dia === m.dia && norm(x.nome) && norm(m.nome).startsWith(norm(x.nome)) && (x.tipos || []).join() === m.tipos.join());
+    if (c) { par.set(m, c); livres.delete(c); }
+  }
+  passo(m => m.apiId + '|' + m.dia, c => c.apiId ? c.apiId + '|' + c.dia : null);
+  let ch = 0;
+  for (const m of itens) {
+    const c = par.get(m);
+    if (!c) { p.condos.push({ id: uid(), status: 'livre', por: null, obs: '', ...m, metodo: m.metodo || 'VISUAL' }); ch++; continue; }
+    if (!c.apiId) { c.obs = ''; ch++; } // primeira ligação: a observação já vem no nome da API
+    for (const f of ['apiId', 'dia', 'nome', 'metodo', 'bairro']) if (m[f] !== '' && c[f] !== m[f]) { c[f] = m[f]; ch++; }
+    if (m.tipos.length && JSON.stringify(c.tipos || []) !== JSON.stringify(m.tipos)) { c.tipos = m.tipos; ch++; }
+  }
+  const sai = new Set([...livres].filter(c => c.apiId && (c.status || 'livre') === 'livre'));
+  if (sai.size) { p.condos = p.condos.filter(c => !sai.has(c)); ch += sai.size; }
+  return ch;
+}
+let syncing = false;
+async function syncApi(manual) {
+  if (syncing || !localStorage.getItem('tm_apikey')) return; syncing = true;
+  try {
+    const lista = await apiLer();
+    if (!apiMerge(JSON.parse(JSON.stringify(S)), lista)) { if (manual) toast('Rotas já estão atualizadas'); return; }
+    let n = 0; if (await mutate(p => { n = apiMerge(p, lista); })) toast('Rotas atualizadas pela API (' + n + ' alterações)');
+  } catch (e) { toast('API: ' + (e.message === 'Failed to fetch' ? 'bloqueada (CORS) ou sem internet' : e.message)); }
+  finally { syncing = false; }
+}
+setInterval(() => { if (admin && loaded) syncApi(); }, 300000);
+
+render(); load().then(() => admin && syncApi());
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>
