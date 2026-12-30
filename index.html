@@ -403,7 +403,7 @@ $('#ftoggle').onclick = () => {
 const norm = m => (m || '').toUpperCase().replace(/TECTRA/g, 'TECHTRA');
 const isVis = c => norm(c.metodo).includes('VISUAL');
 const isApar = c => /TELEMETRIA|TECHTRA|TEMETRA|IOT/.test(norm(c.metodo));
-const METS = ['TELEMETRIA', 'TECHTRA', 'TEMETRA', 'IOT'];
+const METS = ['TECHTRA', 'TELEMETRIA', 'IOT'];
 const GN = { local: 'Rota Local', sul: 'Sul / Jaboatão', out: 'Outras Cidades' };
 const SUL = ['boa viagem','pina','piedade','candeias','barra de jangada','jaboat','marcos freire','sucupira','zumbi','setúbal','setubal','imbiribeira'];
 const OUT = ['são lourenço','sao lourenço','sao lourenco','paiva','gravat','caruaru','porto de galinhas','muro alto','carneiros','vitória','vitoria'];
@@ -747,7 +747,7 @@ function render() {
   $('#fdb').textContent = F.dias.length ? (F.dias.length === 1 ? 'Dia ' : 'Dias ') + F.dias.join(', ') : 'Todos os dias';
   opts($('#ft'), [['todos', 'Água, Gás e Energia']].concat(Object.entries(TPN)), F.tipo);
   document.querySelectorAll('#chips .chip').forEach(ch => ch.classList.toggle('on', ch.dataset.tipo === F.tipo));
-  opts($('#fm'), [['todos', 'Todos os métodos'], ['visual', 'Só Visual'], ['aparelhos', 'Só Aparelhos']].concat(METS.map(m => [m, m])), F.met);
+  opts($('#fm'), [['todos', 'Todos os métodos'], ['TECHTRA', 'Techtra'], ['TELEMETRIA', 'Telemetria'], ['visual', 'Só Visual'], ['IOT', 'IOT']], F.met);
   opts($('#fg'), [['todos', 'Todas as rotas']].concat(Object.entries(GN).filter(([k]) => k !== 'out')), F.grp);
 
   const activeFilters = (F.dias.length ? 1 : 0) + (F.met !== 'todos' ? 1 : 0) + (F.grp !== 'todos' ? 1 : 0) + (F.bai !== 'todos' ? 1 : 0);
