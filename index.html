@@ -455,6 +455,7 @@ sb.channel('rt-' + ID).on('postgres_changes', { event: '*', schema: 'public', ta
 /* ---------- Ordem das visitas (por leiturista, livre entre dias) ---------- */
 const porOrdem = (a, b) => (+a.ordem || 9999) - (+b.ordem || 9999) || (+a.dia - +b.dia) || a.nome.localeCompare(b.nome, 'pt');
 const rotaDe = (lista, por, dia) => lista.filter(c => c.por === por && (dia == null || +c.dia === +dia) && (c.status || 'livre') !== 'livre').sort(porOrdem);
+const emRotaDe = (lista, por) => lista.filter(c => c.por === por && (c.status || 'livre') === 'rota').sort(porOrdem);
 
 /* ---------- Ações dos leituristas ---------- */
 function act(id, a, n) {
@@ -469,9 +470,10 @@ function act(id, a, n) {
       c.status = 'rota'; c.por = me;
     } else {
       if (!admin && !(okMe && c.por === me)) throw new Error('Só quem pegou a rota pode alterá-la');
-      if (a === 'concluir') c.status = 'ok';
+      if (a === 'concluir') { c.status = 'ok'; delete c.ordem; }
       else if (a === 'devolver') { c.status = 'livre'; c.por = null; delete c.ordem; }
       else if (a === 'ordem') {
+        if ((c.status || 'livre') !== 'rota') return;
         const num = +n > 0 ? Math.floor(+n) : 0;
         if (!num) {
           delete c.ordem;
@@ -479,7 +481,7 @@ function act(id, a, n) {
           const old = +c.ordem > 0 ? +c.ordem : 0;
           if (old !== num) {
             c.ordem = num;
-            const others = rotaDe(p.condos, c.por).filter(x => x.id !== c.id && +x.ordem > 0);
+            const others = emRotaDe(p.condos, c.por).filter(x => x.id !== c.id && +x.ordem > 0);
             if (others.some(x => +x.ordem === num)) {
               if (old > 0 && old < num) {
                 others.forEach(x => { if (+x.ordem > old && +x.ordem <= num) x.ordem = +x.ordem - 1; });
@@ -719,10 +721,10 @@ function card(c) {
   if (st === 'livre') b = `<button class="b1 btn-grow" onclick="act('${c.id}','pegar')">Pegar rota</button>`;
   else if (st === 'rota' && (mine || admin)) b = `<button class="b1 btn-grow" onclick="act('${c.id}','concluir')">Concluir</button><button class="btn-sub" onclick="act('${c.id}','devolver')">Devolver</button>`;
   else if (st === 'ok' && (mine || admin)) b = `<button class="btn-sub" onclick="act('${c.id}','devolver')">Reabrir</button>`;
-  const rota = st === 'livre' ? [] : rotaDe(S.condos, c.por);
-  const ord = st !== 'livre' && +c.ordem > 0 ? +c.ordem : 0;
+  const rota = st === 'rota' ? emRotaDe(S.condos, c.por) : [];
+  const ord = st === 'rota' && +c.ordem > 0 ? +c.ordem : 0;
   const maxOrd = Math.max(rota.length, ord);
-  if (st !== 'livre' && maxOrd >= 1 && (mine || admin)) {
+  if (st === 'rota' && maxOrd >= 1 && (mine || admin)) {
     const optHtml = `<option value=""${!ord ? ' selected' : ''}>—</option>` + Array.from({ length: maxOrd }, (_, i) => `<option value="${i + 1}"${i + 1 === ord ? ' selected' : ''}>${i + 1}º</option>`).join('');
     b = `<label class="ord">Visitar <select aria-label="Ordem de visita" onchange="act('${c.id}','ordem',this.value)">${optHtml}</select></label>` + b;
   }
@@ -765,7 +767,14 @@ function render() {
   $('#seg').innerHTML = [['todos', 'Todos', base.length], ['livre', 'Disponíveis', n('livre')], ['rota', 'Em Rota', n('rota')], ['ok', 'Concluídos', n('ok')]]
     .map(([k, t, v]) => `<button type="button" class="${F.st === k ? 'on' : ''}" onclick="F.st='${k}';render()"><b>${v}</b><span>${t}</span></button>`).join('') +
     `<button type="button" class="seg-mine${F.st === 'minha' ? ' on' : ''}" onclick="toggleMinhaRota()"><span class="seg-mine-l"><strong>${minhaLabel}</strong><small>${minhaSub}</small>${minhaBar}</span><span class="seg-mine-r"><b>${minhas.length}</b><span class="chev" aria-hidden="true">${F.st === 'minha' ? '×' : '›'}</span></span></button>`;
-  const items = S.condos.filter(c => match(c)).sort((a, b) => F.st === 'minha' ? porOrdem(a, b) : (a.dia - b.dia || (me ? (b.por === me) - (a.por === me) : 0) || (me && a.por === me ? porOrdem(a, b) : a.nome.localeCompare(b.nome, 'pt'))));
+  const items = S.condos.filter(c => match(c)).sort((a, b) => {
+    if (F.st === 'minha') return ((a.status === 'ok') - (b.status === 'ok')) || porOrdem(a, b);
+    if (F.st === 'rota') {
+      const aMine = me && a.por === me ? 0 : 1, bMine = me && b.por === me ? 0 : 1;
+      return (aMine - bMine) || nomeL(a.por).localeCompare(nomeL(b.por), 'pt') || porOrdem(a, b);
+    }
+    return a.dia - b.dia || a.nome.localeCompare(b.nome, 'pt');
+  });
   const zapIc = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>';
   $('#zap').innerHTML = doResumo().length ? `<button type="button" class="zap" onclick="enviarZap()">${zapIc}<span>${admin ? 'Enviar rotas da equipe' : 'Enviar minha rota'} no WhatsApp</span></button>` : '';
   const empMsg = !S.condos.length ? 'Nenhum condomínio cadastrado. Entre como gestor e use “Importar arquivo / lote”.' : F.st === 'minha' ? 'Você ainda não pegou nenhuma rota neste filtro.' : F.st === 'todos' && base.length ? 'Todos os condomínios deste filtro já foram pegos. Veja em “Em Rota”, “Concluídos” ou “Minha rota”.' : 'Nenhum condomínio neste filtro.';
