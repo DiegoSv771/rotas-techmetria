@@ -700,9 +700,11 @@ function match(c, skipSt) {
   if (F.grp !== 'todos' && grupo(c) !== F.grp) return false;
   if (F.bai !== 'todos' && c.bairro !== F.bai) return false;
   if (F.q && !(c.nome + ' ' + c.bairro).toLowerCase().includes(F.q.toLowerCase())) return false;
-  if (!skipSt && F.st !== 'todos') {
-    if (F.st === 'minha') { if (!me || c.por !== me || (c.status || 'livre') === 'livre') return false; }
-    else if ((c.status || 'livre') !== F.st) return false;
+  if (!skipSt) {
+    const st = c.status || 'livre';
+    if (F.st === 'todos') { if (st !== 'livre') return false; }
+    else if (F.st === 'minha') { if (!me || c.por !== me || st === 'livre') return false; }
+    else if (st !== F.st) return false;
   }
   return true;
 }
@@ -766,7 +768,7 @@ function render() {
   const items = S.condos.filter(c => match(c)).sort((a, b) => F.st === 'minha' ? porOrdem(a, b) : (a.dia - b.dia || (me ? (b.por === me) - (a.por === me) : 0) || (me && a.por === me ? porOrdem(a, b) : a.nome.localeCompare(b.nome, 'pt'))));
   const zapIc = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>';
   $('#zap').innerHTML = doResumo().length ? `<button type="button" class="zap" onclick="enviarZap()">${zapIc}<span>${admin ? 'Enviar rotas da equipe' : 'Enviar minha rota'} no WhatsApp</span></button>` : '';
-  const empMsg = !S.condos.length ? 'Nenhum condomínio cadastrado. Entre como gestor e use “Importar arquivo / lote”.' : F.st === 'minha' ? 'Você ainda não pegou nenhuma rota neste filtro.' : 'Nenhum condomínio neste filtro.';
+  const empMsg = !S.condos.length ? 'Nenhum condomínio cadastrado. Entre como gestor e use “Importar arquivo / lote”.' : F.st === 'minha' ? 'Você ainda não pegou nenhuma rota neste filtro.' : F.st === 'todos' && base.length ? 'Todos os condomínios deste filtro já foram pegos. Veja em “Em Rota”, “Concluídos” ou “Minha rota”.' : 'Nenhum condomínio neste filtro.';
   $('#list').innerHTML = items.length ? items.map(card).join('') : `<div class="emp">${empMsg}</div>`;
   $('#brandMenuUser').textContent = me ? nomeL(me) : 'Rotas de Leitura';
   $('#brandMenuRole').textContent = admin ? 'Modo gestor ativo' : 'Modo leiturista';
